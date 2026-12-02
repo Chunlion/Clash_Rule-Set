@@ -213,6 +213,8 @@ function main(config) {
     'direct-nameserver': ['223.5.5.5', '119.29.29.29'],
     'direct-nameserver-follow-policy': true,
     'nameserver-policy': {
+      '+.3gppnetwork.org': ['https://1.1.1.1/dns-query#VoWiFi', 'https://dns.google/dns-query#VoWiFi'],
+      'rule-set:vowifi': ['https://1.1.1.1/dns-query#VoWiFi', 'https://dns.google/dns-query#VoWiFi'],
       'rule-set:add_direct_domain': ['223.5.5.5', '119.29.29.29'],
       'rule-set:cn_domain': ['223.5.5.5', '119.29.29.29'],
       'rule-set:private_domain': ['223.5.5.5', '119.29.29.29']
@@ -233,7 +235,7 @@ function main(config) {
   const specialProxies = [...commonProxies, "DIRECT"];
 
   const homeIcon = "https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/05icon/home.png";
-  const homeFilter = '^(?i)(?=.*(家宽|🏠|家庭宽带|宽带|住宅|民宅|\\bResident(?:ial)?\\b|\\bHome\\b|\\bISP\\b|Broadband)).*$';
+  const homeFilter = '^(?i)(?=.*(家宽|家寬|🏠|家庭宽带|家庭寬頻|宽带|寬頻|住宅|民宅|商宽|商寬|\\bResident(?:ial)?\\b|\\bHome\\b|\\bISP\\b|\\bBroadband\\b|\\bFTTH\\b)).*$';
   const excludeInfoFilter = '(?i)(群|返利|邀请|客服|工单|官网|网站|网址|邮箱|订阅|套餐|流量|到期|过期|剩余|重置|通知|更新|作者|频道|获取|下次|版本|官址|已用|联系|贩卖|倒卖|地址|说明|教程|关注|加入|http|expire|traffic|reset|subscription|remaining|used|total|email|panel|channel|author)';
   const aiProxies = ["家宽节点", "美国手动", ...commonProxies.filter(p => p !== "家宽节点" && p !== "美国手动")];
 
@@ -290,14 +292,14 @@ function main(config) {
         "欧洲": "https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/01Country/EuropeanUnion(2).png"
       };
       const filterMap = {
-        "香港": '^(?i)(?=.*(香港|🇭🇰|\\bHK\\b|Hong(?:\\s?Kong)?|\\bHKG\\b|\\bHKT\\b|\\bHKBN\\b)).*$',
-        "澳门": '^(?i)(?=.*(澳门|澳門|🇲🇴|\\bMO\\b|\\bMFM\\b|Macao|Macau)).*$',
-        "台湾": '^(?i)(?=.*(台湾|台灣|🇹🇼|\\bTW\\b|\\bTPE\\b|\\bTSA\\b|\\bKHH\\b|Taiwan|Taipei|Kaohsiung)).*$',
-        "日本": '^(?i)(?=.*(日本|🇯🇵|\\bJP\\b|Japan|Tokyo|Osaka|Fukuoka|\\bTYO\\b|\\bOSA\\b|\\bNRT\\b|\\bHND\\b|\\bKIX\\b|\\bCTS\\b|\\bFUK\\b)).*$',
-        "韩国": '^(?i)(?=.*(韩国|韓國|🇰🇷|首尔|首爾|\\bKR\\b|\\bKOR\\b|Korea|Seoul|\\bSEL\\b|\\bICN\\b)).*$',
-        "新加坡": '^(?i)(?=.*(新加坡|🇸🇬|\\bSG\\b|Singapore|\\bSGP\\b|\\bSIN\\b|\\bXSP\\b)).*$',
-        "美国": '^(?i)(?=.*(美国|美國|🇺🇸|\\bUS\\b|\\bUSA\\b|\\bNA\\b|United\\s?States|America|\\bSJC\\b|\\bJFK\\b|\\bLAX\\b|\\bORD\\b|\\bATL\\b|\\bDFW\\b|\\bSFO\\b|\\bMIA\\b|\\bSEA\\b|\\bIAD\\b)).*$',
-        "欧洲": '^(?i)(?=.*(奥地利|奥地利共和国|比利时|保加利亚|克罗地亚|塞浦路斯|捷克|丹麦|爱沙尼亚|芬兰|法国|德国|希腊|匈牙利|爱尔兰|意大利|拉脱维亚|立陶宛|卢森堡|荷兰|波兰|葡萄牙|罗马尼亚|斯洛伐克|斯洛文尼亚|西班牙|Spain|\\bES\\b|🇪🇸|瑞典|英国|London|United\\s?Kingdom|England|Germany|France|Netherlands|Amsterdam|Frankfurt|Paris|\\bLON\\b|\\bUK\\b|\\bGB\\b|\\bGBR\\b|🇦🇹|🇧🇬|🇭🇷|🇨🇾|🇪🇪|🇬🇷|🇭🇺|🇱🇻|🇵🇹|🇷🇴|🇸🇰|🇸🇮|🇪🇺|🇧🇪|🇨🇿|🇩🇰|🇫🇮|🇫🇷|🇩🇪|🇮🇪|🇮🇹|🇱🇹|🇱🇺|🇳🇱|🇵🇱|🇸🇪|🇬🇧|\\bCDG\\b|\\bFRA\\b|\\bAMS\\b|\\bMAD\\b|\\bBCN\\b|\\bFCO\\b|\\bMUC\\b|\\bBRU\\b|\\bLHR\\b|\\bLGW\\b)).*$'
+        "香港": '^(?i)(?=.*(香港|九龙|九龍|荃湾|荃灣|🇭🇰|\\bHK\\b|Hong(?:\\s?Kong)?|Kowloon|\\bHKG\\b|\\bHKT\\b|\\bHKBN\\b|\\bHKIX\\b|\\bHGC\\b|\\bPCCW\\b|\\bCMHK\\b)).*$',
+        "澳门": '^(?i)(?=.*(澳门|澳門|🇲🇴|\\bMO\\b|\\bMFM\\b|Macao|Macau|Taipa|\\bCTM\\b)).*$',
+        "台湾": '^(?i)(?=.*(台湾|台灣|臺灣|台北|新北|桃园|桃園|台中|臺中|台南|臺南|高雄|新竹|🇹🇼|\\bTW\\b|\\bTWN\\b|\\bTPE\\b|\\bTSA\\b|\\bKHH\\b|\\bRMQ\\b|Taiwan|Taipei|Kaohsiung|Taichung|Taoyuan|Hsinchu|\\bHiNet\\b|\\bCHT\\b)).*$',
+        "日本": '^(?i)(?=.*(日本|东京|東京|大阪|京都|横滨|橫濱|札幌|名古屋|福冈|福岡|冲绳|沖繩|🇯🇵|\\bJP\\b|\\bJPN\\b|Japan|Tokyo|Osaka|Kyoto|Yokohama|Sapporo|Nagoya|Fukuoka|Okinawa|\\bTYO\\b|\\bOSA\\b|\\bNRT\\b|\\bHND\\b|\\bKIX\\b|\\bITM\\b|\\bCTS\\b|\\bFUK\\b|\\bNGO\\b|\\bOKA\\b)).*$',
+        "韩国": '^(?i)(?=.*(韩国|韓國|南韩|南韓|首尔|首爾|釜山|仁川|济州|濟州|🇰🇷|\\bKR\\b|\\bKOR\\b|Korea|Seoul|Busan|Incheon|Jeju|Chuncheon|\\bSEL\\b|\\bICN\\b|\\bGMP\\b|\\bPUS\\b)).*$',
+        "新加坡": '^(?i)(?=.*(新加坡|狮城|獅城|🇸🇬|\\bSG\\b|\\bSGP\\b|Singapore|Changi|Jurong|\\bSIN\\b|\\bXSP\\b)).*$',
+        "美国": '^(?i)(?=.*(美国|美國|纽约|紐約|洛杉矶|洛杉磯|圣何塞|聖何塞|旧金山|舊金山|西雅图|西雅圖|芝加哥|达拉斯|達拉斯|亚特兰大|亞特蘭大|迈阿密|邁阿密|凤凰城|鳳凰城|硅谷|矽谷|华盛顿|華盛頓|🇺🇸|\\bUS\\b|\\bUSA\\b|\\bNA\\b|United\\s?States|America|U\\.S\\.A?\\.?|New\\s?York|Los\\s?Angeles|San\\s?Jose|San\\s?Francisco|Seattle|Chicago|Dallas|Atlanta|Miami|Phoenix|Ashburn|Silicon\\s?Valley|Las\\s?Vegas|Denver|Boston|Houston|Washington|\\bNYC\\b|\\bSJC\\b|\\bJFK\\b|\\bEWR\\b|\\bLAX\\b|\\bORD\\b|\\bATL\\b|\\bDFW\\b|\\bSFO\\b|\\bMIA\\b|\\bSEA\\b|\\bIAD\\b|\\bDCA\\b|\\bPHX\\b|\\bLAS\\b|\\bDEN\\b|\\bBOS\\b|\\bIAH\\b|\\bSLC\\b)).*$',
+        "欧洲": '^(?i)(?=.*(欧洲|歐洲|Europe|奥地利(?:共和国)?|Austria|比利时|比利時|Belgium|保加利亚|保加利亞|Bulgaria|克罗地亚|克羅地亞|Croatia|塞浦路斯|Cyprus|捷克|Czech(?:ia)?|丹麦|丹麥|Denmark|爱沙尼亚|愛沙尼亞|Estonia|芬兰|芬蘭|Finland|法国|法國|France|德国|德國|Germany|希腊|希臘|Greece|匈牙利|Hungary|爱尔兰|愛爾蘭|Ireland|意大利|義大利|Italy|拉脱维亚|拉脫維亞|Latvia|立陶宛|Lithuania|卢森堡|盧森堡|Luxembourg|马耳他|馬耳他|Malta|荷兰|荷蘭|Netherlands|波兰|波蘭|Poland|葡萄牙|Portugal|罗马尼亚|羅馬尼亞|Romania|斯洛伐克|Slovakia|斯洛文尼亚|斯洛維尼亞|Slovenia|西班牙|Spain|瑞典|Sweden|英国|英國|United\\s?Kingdom|Britain|England|Scotland|瑞士|Switzerland|挪威|Norway|冰岛|冰島|Iceland|\\bEU\\b|\\bEUR\\b|\\bUK\\b|\\bGB\\b|\\bGBR\\b|\\bDE\\b|\\bDEU\\b|\\bFR\\b|\\bFRA\\b|\\bNL\\b|\\bNLD\\b|\\bES\\b|\\bESP\\b|\\bCH\\b|\\bCHE\\b|\\bPL\\b|\\bPOL\\b|\\bCZ\\b|\\bCZE\\b|\\bDK\\b|\\bDNK\\b|\\bFI\\b|\\bFIN\\b|\\bIE\\b|\\bIRL\\b|\\bPT\\b|\\bPRT\\b|\\bGR\\b|\\bGRC\\b|\\bHU\\b|\\bHUN\\b|\\bRO\\b|\\bROU\\b|\\bLU\\b|\\bLUX\\b|\\bBG\\b|\\bBGR\\b|\\bHR\\b|\\bHRV\\b|\\bEE\\b|\\bEST\\b|\\bLV\\b|\\bLVA\\b|\\bLT\\b|\\bLTU\\b|\\bSK\\b|\\bSVK\\b|\\bSI\\b|\\bSVN\\b|\\bCY\\b|\\bCYP\\b|\\bAUT\\b|\\bBEL\\b|\\bITA\\b|\\bSWE\\b|\\bNOR\\b|\\bISL\\b|\\bMLA\\b|London|Manchester|Frankfurt|Berlin|Munich|Paris|Amsterdam|Madrid|Barcelona|Rome|Milan|Vienna|Zurich|Geneva|Dublin|Brussels|Warsaw|Prague|Stockholm|Oslo|Helsinki|Copenhagen|Lisbon|Athens|Budapest|Bucharest|伦敦|倫敦|曼彻斯特|法兰克福|法蘭克福|柏林|慕尼黑|巴黎|阿姆斯特丹|马德里|馬德里|巴塞罗那|巴塞隆納|罗马|羅馬|米兰|米蘭|维也纳|維也納|苏黎世|蘇黎世|日内瓦|都柏林|布鲁塞尔|布魯塞爾|华沙|華沙|布拉格|斯德哥尔摩|奥斯陆|奧斯陸|赫尔辛基|哥本哈根|里斯本|雅典|布达佩斯|布加勒斯特|\\bLON\\b|\\bLHR\\b|\\bLGW\\b|\\bMAN\\b|\\bCDG\\b|\\bORY\\b|\\bMUC\\b|\\bBER\\b|\\bAMS\\b|\\bMAD\\b|\\bBCN\\b|\\bFCO\\b|\\bMXP\\b|\\bVIE\\b|\\bZRH\\b|\\bGVA\\b|\\bDUB\\b|\\bBRU\\b|\\bWAW\\b|\\bPRG\\b|\\bARN\\b|\\bOSL\\b|\\bHEL\\b|\\bCPH\\b|\\bLIS\\b|\\bATH\\b|\\bBUD\\b|\\bOTP\\b|🇪🇺|🇬🇧|🇩🇪|🇫🇷|🇳🇱|🇪🇸|🇮🇹|🇵🇱|🇸🇪|🇨🇭|🇦🇹|🇧🇪|🇧🇬|🇭🇷|🇨🇾|🇨🇿|🇩🇰|🇪🇪|🇫🇮|🇬🇷|🇭🇺|🇮🇪|🇱🇻|🇱🇹|🇱🇺|🇲🇹|🇵🇹|🇷🇴|🇸🇰|🇸🇮|🇳🇴|🇮🇸)).*$'
       };
       return [
         { name: `${region}故转`, type: "fallback", url: "https://www.google.com/generate_204", interval: 120, lazy: true, timeout: 2500, "max-failed-times": 1, proxies: [`${region}手动`, `${region}自动`], icon: iconMap[region], hidden: true },
@@ -311,7 +313,7 @@ function main(config) {
       type: "select",
       "include-all": true,
       "exclude-filter": excludeInfoFilter,
-      filter: '^(?i)(?!.*(DIRECT|直接连接|香港|澳门|澳門|台湾|台灣|日本|韩国|韓國|首尔|首爾|新加坡|美国|美國|奥地利|比利时|保加利亚|克罗地亚|塞浦路斯|捷克|丹麦|爱沙尼亚|芬兰|法国|德国|希腊|匈牙利|爱尔兰|意大利|拉脱维亚|立陶宛|卢森堡|荷兰|波兰|葡萄牙|罗马尼亚|斯洛伐克|斯洛文尼亚|西班牙|Spain|\\bES\\b|🇪🇸|瑞典|英国|Hong(?:\\s?Kong)?|Taiwan|Taipei|Kaohsiung|Macau|Macao|Japan|Tokyo|Osaka|Fukuoka|Korea|Seoul|Singapore|United\\s?States|America|United\\s?Kingdom|England|London|Germany|France|Netherlands|Amsterdam|Frankfurt|Paris|🇭🇰|🇲🇴|🇹🇼|🇸🇬|🇯🇵|🇰🇷|🇺🇸|🇬🇧|🇦🇹|🇧🇬|🇭🇷|🇨🇾|🇪🇪|🇬🇷|🇭🇺|🇱🇻|🇵🇹|🇷🇴|🇸🇰|🇸🇮|🇪🇺|🇧🇪|🇨🇿|🇩🇰|🇫🇮|🇫🇷|🇩🇪|🇮🇪|🇮🇹|🇱🇹|🇱🇺|🇳🇱|🇵🇱|🇸🇪|\\bHK\\b|\\bHKG\\b|\\bHKT\\b|\\bHKBN\\b|\\bMO\\b|\\bMFM\\b|\\bTW\\b|\\bTPE\\b|\\bTSA\\b|\\bKHH\\b|\\bJP\\b|\\bTYO\\b|\\bOSA\\b|\\bNRT\\b|\\bHND\\b|\\bKIX\\b|\\bCTS\\b|\\bFUK\\b|\\bKR\\b|\\bKOR\\b|\\bSEL\\b|\\bICN\\b|\\bSG\\b|\\bSGP\\b|\\bSIN\\b|\\bXSP\\b|\\bUS\\b|\\bUSA\\b|\\bNA\\b|\\bUK\\b|\\bGB\\b|\\bGBR\\b|\\bLON\\b|\\bSJC\\b|\\bJFK\\b|\\bLAX\\b|\\bORD\\b|\\bATL\\b|\\bDFW\\b|\\bSFO\\b|\\bMIA\\b|\\bSEA\\b|\\bIAD\\b|\\bCDG\\b|\\bFRA\\b|\\bAMS\\b|\\bMAD\\b|\\bBCN\\b|\\bFCO\\b|\\bMUC\\b|\\bBRU\\b|\\bLHR\\b|\\bLGW\\b)).*$',
+      filter: '^(?i)(?!.*(DIRECT|直接连接|香港|九龙|九龍|荃湾|荃灣|🇭🇰|\\bHK\\b|Hong(?:\\s?Kong)?|Kowloon|\\bHKG\\b|\\bHKT\\b|\\bHKBN\\b|\\bHKIX\\b|\\bHGC\\b|\\bPCCW\\b|\\bCMHK\\b|澳门|澳門|🇲🇴|\\bMO\\b|\\bMFM\\b|Macao|Macau|Taipa|\\bCTM\\b|台湾|台灣|臺灣|台北|新北|桃园|桃園|台中|臺中|台南|臺南|高雄|新竹|🇹🇼|\\bTW\\b|\\bTWN\\b|\\bTPE\\b|\\bTSA\\b|\\bKHH\\b|\\bRMQ\\b|Taiwan|Taipei|Kaohsiung|Taichung|Taoyuan|Hsinchu|\\bHiNet\\b|\\bCHT\\b|日本|东京|東京|大阪|京都|横滨|橫濱|札幌|名古屋|福冈|福岡|冲绳|沖繩|🇯🇵|\\bJP\\b|\\bJPN\\b|Japan|Tokyo|Osaka|Kyoto|Yokohama|Sapporo|Nagoya|Fukuoka|Okinawa|\\bTYO\\b|\\bOSA\\b|\\bNRT\\b|\\bHND\\b|\\bKIX\\b|\\bITM\\b|\\bCTS\\b|\\bFUK\\b|\\bNGO\\b|\\bOKA\\b|韩国|韓國|南韩|南韓|首尔|首爾|釜山|仁川|济州|濟州|🇰🇷|\\bKR\\b|\\bKOR\\b|Korea|Seoul|Busan|Incheon|Jeju|Chuncheon|\\bSEL\\b|\\bICN\\b|\\bGMP\\b|\\bPUS\\b|新加坡|狮城|獅城|🇸🇬|\\bSG\\b|\\bSGP\\b|Singapore|Changi|Jurong|\\bSIN\\b|\\bXSP\\b|美国|美國|纽约|紐約|洛杉矶|洛杉磯|圣何塞|聖何塞|旧金山|舊金山|西雅图|西雅圖|芝加哥|达拉斯|達拉斯|亚特兰大|亞特蘭大|迈阿密|邁阿密|凤凰城|鳳凰城|硅谷|矽谷|华盛顿|華盛頓|🇺🇸|\\bUS\\b|\\bUSA\\b|\\bNA\\b|United\\s?States|America|U\\.S\\.A?\\.?|New\\s?York|Los\\s?Angeles|San\\s?Jose|San\\s?Francisco|Seattle|Chicago|Dallas|Atlanta|Miami|Phoenix|Ashburn|Silicon\\s?Valley|Las\\s?Vegas|Denver|Boston|Houston|Washington|\\bNYC\\b|\\bSJC\\b|\\bJFK\\b|\\bEWR\\b|\\bLAX\\b|\\bORD\\b|\\bATL\\b|\\bDFW\\b|\\bSFO\\b|\\bMIA\\b|\\bSEA\\b|\\bIAD\\b|\\bDCA\\b|\\bPHX\\b|\\bLAS\\b|\\bDEN\\b|\\bBOS\\b|\\bIAH\\b|\\bSLC\\b|欧洲|歐洲|Europe|奥地利(?:共和国)?|Austria|比利时|比利時|Belgium|保加利亚|保加利亞|Bulgaria|克罗地亚|克羅地亞|Croatia|塞浦路斯|Cyprus|捷克|Czech(?:ia)?|丹麦|丹麥|Denmark|爱沙尼亚|愛沙尼亞|Estonia|芬兰|芬蘭|Finland|法国|法國|France|德国|德國|Germany|希腊|希臘|Greece|匈牙利|Hungary|爱尔兰|愛爾蘭|Ireland|意大利|義大利|Italy|拉脱维亚|拉脫維亞|Latvia|立陶宛|Lithuania|卢森堡|盧森堡|Luxembourg|马耳他|馬耳他|Malta|荷兰|荷蘭|Netherlands|波兰|波蘭|Poland|葡萄牙|Portugal|罗马尼亚|羅馬尼亞|Romania|斯洛伐克|Slovakia|斯洛文尼亚|斯洛維尼亞|Slovenia|西班牙|Spain|瑞典|Sweden|英国|英國|United\\s?Kingdom|Britain|England|Scotland|瑞士|Switzerland|挪威|Norway|冰岛|冰島|Iceland|\\bEU\\b|\\bEUR\\b|\\bUK\\b|\\bGB\\b|\\bGBR\\b|\\bDE\\b|\\bDEU\\b|\\bFR\\b|\\bFRA\\b|\\bNL\\b|\\bNLD\\b|\\bES\\b|\\bESP\\b|\\bCH\\b|\\bCHE\\b|\\bPL\\b|\\bPOL\\b|\\bCZ\\b|\\bCZE\\b|\\bDK\\b|\\bDNK\\b|\\bFI\\b|\\bFIN\\b|\\bIE\\b|\\bIRL\\b|\\bPT\\b|\\bPRT\\b|\\bGR\\b|\\bGRC\\b|\\bHU\\b|\\bHUN\\b|\\bRO\\b|\\bROU\\b|\\bLU\\b|\\bLUX\\b|\\bBG\\b|\\bBGR\\b|\\bHR\\b|\\bHRV\\b|\\bEE\\b|\\bEST\\b|\\bLV\\b|\\bLVA\\b|\\bLT\\b|\\bLTU\\b|\\bSK\\b|\\bSVK\\b|\\bSI\\b|\\bSVN\\b|\\bCY\\b|\\bCYP\\b|\\bAUT\\b|\\bBEL\\b|\\bITA\\b|\\bSWE\\b|\\bNOR\\b|\\bISL\\b|\\bMLA\\b|London|Manchester|Frankfurt|Berlin|Munich|Paris|Amsterdam|Madrid|Barcelona|Rome|Milan|Vienna|Zurich|Geneva|Dublin|Brussels|Warsaw|Prague|Stockholm|Oslo|Helsinki|Copenhagen|Lisbon|Athens|Budapest|Bucharest|伦敦|倫敦|曼彻斯特|法兰克福|法蘭克福|柏林|慕尼黑|巴黎|阿姆斯特丹|马德里|馬德里|巴塞罗那|巴塞隆納|罗马|羅馬|米兰|米蘭|维也纳|維也納|苏黎世|蘇黎世|日内瓦|都柏林|布鲁塞尔|布魯塞爾|华沙|華沙|布拉格|斯德哥尔摩|奥斯陆|奧斯陸|赫尔辛基|哥本哈根|里斯本|雅典|布达佩斯|布加勒斯特|\\bLON\\b|\\bLHR\\b|\\bLGW\\b|\\bMAN\\b|\\bCDG\\b|\\bORY\\b|\\bMUC\\b|\\bBER\\b|\\bAMS\\b|\\bMAD\\b|\\bBCN\\b|\\bFCO\\b|\\bMXP\\b|\\bVIE\\b|\\bZRH\\b|\\bGVA\\b|\\bDUB\\b|\\bBRU\\b|\\bWAW\\b|\\bPRG\\b|\\bARN\\b|\\bOSL\\b|\\bHEL\\b|\\bCPH\\b|\\bLIS\\b|\\bATH\\b|\\bBUD\\b|\\bOTP\\b|🇪🇺|🇬🇧|🇩🇪|🇫🇷|🇳🇱|🇪🇸|🇮🇹|🇵🇱|🇸🇪|🇨🇭|🇦🇹|🇧🇪|🇧🇬|🇭🇷|🇨🇾|🇨🇿|🇩🇰|🇪🇪|🇫🇮|🇬🇷|🇭🇺|🇮🇪|🇱🇻|🇱🇹|🇱🇺|🇲🇹|🇵🇹|🇷🇴|🇸🇰|🇸🇮|🇳🇴|🇮🇸)).*$',
       icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Global.png"
     }
   ];
@@ -342,13 +344,16 @@ function main(config) {
     "github_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/github.mrs" },
     "youtube_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/youtube.mrs" },
     "instagram_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/instagram_domain.mrs" },
+    "instagram_keyword": { type: "http", behavior: "classical", format: "yaml", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/instagram_domain-keyword-mihomo.yaml" },
     "twitch_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/twitch_domain.mrs" },
+    "twitch_keyword": { type: "http", behavior: "classical", format: "yaml", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/twitch_domain-keyword-mihomo.yaml" },
     "twitch_ip": { type: "http", behavior: "ipcidr", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/twitch_ip.mrs" },
     "google_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/google.mrs" },
     "telegram_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/telegram.mrs" },
     "line_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/line_domain.mrs" },
     "line_ip": { type: "http", behavior: "ipcidr", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/line_ip.mrs" },
     "whatsapp_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/whatsapp_domain.mrs" },
+    "whatsapp_keyword": { type: "http", behavior: "classical", format: "yaml", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/whatsapp_domain-keyword-mihomo.yaml" },
     "whatsapp_ip": { type: "http", behavior: "ipcidr", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/whatsapp_ip.mrs" },
     "douyin_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/douyin.mrs" },
     "tiktok_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/tiktok.mrs" },
@@ -415,7 +420,9 @@ function main(config) {
     "RULE-SET,github_domain,GitHub",
     "RULE-SET,youtube_domain,Streaming",
     "RULE-SET,instagram_domain,Streaming",
+    "RULE-SET,instagram_keyword,Streaming",
     "RULE-SET,twitch_domain,Streaming",
+    "RULE-SET,twitch_keyword,Streaming",
     "RULE-SET,twitch_ip,Streaming,no-resolve",
     "RULE-SET,google_domain,Google",
     "RULE-SET,games_cn_domain,DIRECT",
@@ -429,6 +436,7 @@ function main(config) {
     "RULE-SET,line_domain,Telegram",
     "RULE-SET,line_ip,Telegram,no-resolve",
     "RULE-SET,whatsapp_domain,Telegram",
+    "RULE-SET,whatsapp_keyword,Telegram",
     "RULE-SET,whatsapp_ip,Telegram,no-resolve",
     "RULE-SET,douyin_domain,DIRECT",
     "RULE-SET,tiktok_domain,TikTok",
