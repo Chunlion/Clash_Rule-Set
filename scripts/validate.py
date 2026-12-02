@@ -46,6 +46,7 @@ PRIVATE_CONFIG_NAMES = (
     "Sparkle.yaml",
     "Bettbox.yaml",
     "FlClash.yaml",
+    "bowel.yaml",
     "FlClash-Android.yaml",
     "Tailscale.yaml",
     "Egern 精细分流.yaml",
