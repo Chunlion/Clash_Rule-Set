@@ -31,6 +31,7 @@ RULE_PROVIDER_FORMATS_BY_BEHAVIOR = {
 EXPECTED_FAKEIP_FILTER = [
     "rule-set:fakeip_filter",
     "rule-set:fakeip_filter_extra",
+    "rule-set:google_fcm",
     "rule-set:vowifi",
     "rule-set:cn_domain",
     "rule-set:private_domain",

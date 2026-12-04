@@ -145,7 +145,8 @@ dns:
   prefer-h3: false                                                      # 关闭 HTTP/3 支持
   fake-ip-filter:
     - "rule-set:fakeip_filter"                                         # 真实解析  外部维护的 Fake-IP 兼容域名
-    - "rule-set:fakeip_filter_extra"                                   # 真实解析  仓库自维护补充集（FCM/APNs/home.arpa/stun/turn/ntp）
+    - "rule-set:fakeip_filter_extra"                                   # 真实解析  仓库自维护补充集（FCM API/APNs/home.arpa/stun/turn/ntp）
+    - "rule-set:google_fcm"                                            # 真实解析  上游 MetaCubeX Google FCM 推送域名集（mtalk*）
     - "rule-set:vowifi"                                                # 真实解析  VoWiFi 网关与鉴权域名
     - "rule-set:cn_domain"                                              # 真实解析  国内域名，配合国内直连规则使用
     - "rule-set:private_domain"                                         # 真实解析  私有网络 / 内网相关域名
@@ -171,7 +172,7 @@ dns:
     "rule-set:add_direct_domain": [223.5.5.5, 119.29.29.29]             # 策略解析  自定义直连域名使用国内 DNS
     "rule-set:cn_domain": [223.5.5.5, 119.29.29.29]                     # 策略解析  国内域名使用国内 DNS
     "rule-set:private_domain": [223.5.5.5, 119.29.29.29]                # 策略解析  私有域名使用国内 DNS
-    "mtalk.google.com,mtalk4.google.com,mtalk-staging.google.com,mtalk-dev.google.com,alt1-mtalk.google.com,alt2-mtalk.google.com,alt3-mtalk.google.com,alt4-mtalk.google.com,alt5-mtalk.google.com,alt6-mtalk.google.com,alt7-mtalk.google.com,alt8-mtalk.google.com": ["https://1.1.1.1/dns-query#Google", "https://1.0.0.1/dns-query#Google"]  # 策略解析  FCM 长连接域名经 Google 代理纯 IP DoH 解析真实 IP
+    "rule-set:google_fcm": ["https://1.1.1.1/dns-query#Google", "https://1.0.0.1/dns-query#Google"]  # 策略解析  FCM 长连接域名经 Google 代理纯 IP DoH 解析真实 IP
     "fcm.googleapis.com,fcm-xmpp.googleapis.com,iid.googleapis.com,firebaseinstallations.googleapis.com,device-provisioning.googleapis.com,android.apis.google.com": ["https://1.1.1.1/dns-query#Google", "https://1.0.0.1/dns-query#Google"]  # 策略解析  FCM 服务与设备预配域名经 Google 代理纯 IP DoH 解析真实 IP
 
   nameserver:
@@ -327,6 +328,7 @@ rule-providers:
   whatsapp_ip: { <<: *Anchor_IP, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/whatsapp_ip.mrs"}
   telegram_ip: { <<: *Anchor_IP, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/telegram.mrs"}
   google_domain: { <<: *Anchor_DN, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.mrs"}
+  google_fcm: { <<: *Anchor_DN, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/googlefcm.mrs"}
   google_ip: { <<: *Anchor_IP, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/google.mrs"}
   # 可选软件组规则源：Lite 默认不启用，与上方被注释的 GitHub / Apple / Twitter / Microsoft
   # 策略组及对应 RULE-SET 规则一起解注释后再生效。存量 provider 无规则引用时不会被下载。

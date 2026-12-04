@@ -23,21 +23,8 @@
 # 修改后运行 scripts/build_uk_banks.py --ruleset fakeip-filter-extra --mihomo <mihomo 路径> 重新生成 MRS。
 domain_set:
   - lh3.googleusercontent.com # Chrome 扩展安装图标
-  # FCM / Google Play 推送与设备预配。外部集无任何 google 条目（grep 零命中），
-  # 删除会导致 Android 推送与唤醒拿到 Fake-IP。勿以 *.google.com 代替——
-  # 那将令全部 Google 服务回到真实 IP，反而扩大泄露面。
-  - mtalk.google.com
-  - mtalk4.google.com
-  - mtalk-staging.google.com
-  - mtalk-dev.google.com
-  - alt1-mtalk.google.com
-  - alt2-mtalk.google.com
-  - alt3-mtalk.google.com
-  - alt4-mtalk.google.com
-  - alt5-mtalk.google.com
-  - alt6-mtalk.google.com
-  - alt7-mtalk.google.com
-  - alt8-mtalk.google.com
+  # Google Play 预配与 FCM HTTP API（12 个 mtalk* 长连接域名已改用上游 MetaCubeX googlefcm.mrs）。
+  # 删除会导致 Android 推送注册与预配拿到 Fake-IP；勿以 *.google.com 代替以免扩大泄露面。
   - android.apis.google.com
   - device-provisioning.googleapis.com
   - firebaseinstallations.googleapis.com

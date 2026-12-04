@@ -197,6 +197,7 @@ function main(config) {
     'fake-ip-filter': [
       'rule-set:fakeip_filter',
       'rule-set:fakeip_filter_extra',
+      'rule-set:google_fcm',
       'rule-set:vowifi',
       'rule-set:cn_domain',
       'rule-set:private_domain',
@@ -220,7 +221,7 @@ function main(config) {
       'rule-set:add_direct_domain': ['223.5.5.5', '119.29.29.29'],
       'rule-set:cn_domain': ['223.5.5.5', '119.29.29.29'],
       'rule-set:private_domain': ['223.5.5.5', '119.29.29.29'],
-      'mtalk.google.com,mtalk4.google.com,mtalk-staging.google.com,mtalk-dev.google.com,alt1-mtalk.google.com,alt2-mtalk.google.com,alt3-mtalk.google.com,alt4-mtalk.google.com,alt5-mtalk.google.com,alt6-mtalk.google.com,alt7-mtalk.google.com,alt8-mtalk.google.com': ['https://1.1.1.1/dns-query#Google', 'https://1.0.0.1/dns-query#Google'],
+      'rule-set:google_fcm': ['https://1.1.1.1/dns-query#Google', 'https://1.0.0.1/dns-query#Google'],
       'fcm.googleapis.com,fcm-xmpp.googleapis.com,iid.googleapis.com,firebaseinstallations.googleapis.com,device-provisioning.googleapis.com,android.apis.google.com': ['https://1.1.1.1/dns-query#Google', 'https://1.0.0.1/dns-query#Google']
     },
     // 本配置不启用 fallback / fallback-filter；Fake-IP 代理连接通常由代理侧解析。
@@ -397,6 +398,7 @@ function main(config) {
     whatsapp_ip: { type: 'http', interval: 86400, behavior: 'ipcidr', format: 'mrs', url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/whatsapp_ip.mrs" },
     telegram_ip: { type: 'http', interval: 86400, behavior: 'ipcidr', format: 'mrs', url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/telegram.mrs" },
     google_domain: { type: 'http', interval: 86400, behavior: 'domain', format: 'mrs', url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/google.mrs" },
+    google_fcm: { type: 'http', interval: 86400, behavior: 'domain', format: 'mrs', url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/googlefcm.mrs" },
     google_ip: { type: 'http', interval: 86400, behavior: 'ipcidr', format: 'mrs', url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geoip/google.mrs" },
     // 可选软件组规则源：与上方被注释的 GitHub / Apple / Twitter / Microsoft 组及规则一同启用。
     // github_domain: { type: 'http', interval: 86400, behavior: 'domain', format: 'mrs', url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/github.mrs" },
