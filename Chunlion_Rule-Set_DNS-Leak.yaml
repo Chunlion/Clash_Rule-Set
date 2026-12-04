@@ -140,7 +140,7 @@ dns:
   ipv6: true                                                            # 网络协议  启用 IPv6 DNS 解析支持
   enhanced-mode: fake-ip                                                # 增强模式  DNS 增强模式（Fake-IP，用于防止 DNS 泄露）
   fake-ip-range: 198.18.0.1/16                                          # 虚拟地址  Fake-IPv4 虚拟地址池范围
-  fake-ip-range6: fc00::/18                                             # 虚拟地址  Fake-IPv6 虚拟地址池范围
+  fake-ip-range6: 2001:2::/64                                           # 虚拟地址  Fake-IPv6 虚拟地址池范围（RFC 5180 基准测试段）
   fake-ip-filter-mode: blacklist                                        # 过滤模式  Fake-IP 过滤模式（命中规则则返回真实 IP）
   respect-rules: true                                                   # 遵循规则  强制遵循规则顺序
   prefer-h3: false                                                      # 关闭 HTTP/3 支持

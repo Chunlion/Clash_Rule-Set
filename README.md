@@ -245,7 +245,7 @@ https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Chunlion_Rule-Set
 ### 1️⃣ Fake-IP 增强模式
 
 - `enhanced-mode: fake-ip`
-- `fake-ip-range: 198.18.0.1/16` / `fake-ip-range6: fc00::/18`
+- `fake-ip-range: 198.18.0.1/16` / `fake-ip-range6: 2001:2::/64`
 - `ipv6: true` 与 `DNS ipv6: true`（启用双栈支持与 Fake-IPv6 地址池）
 
 ### 2️⃣ 规则优先解析

@@ -190,7 +190,7 @@ function main(config) {
     'ipv6': true,
     'enhanced-mode': 'fake-ip',
     'fake-ip-range': '198.18.0.1/16',
-    'fake-ip-range6': 'fc00::/18',
+    'fake-ip-range6': '2001:2::/64',
     'fake-ip-filter-mode': 'blacklist',
     'respect-rules': true,
     'prefer-h3': false,
