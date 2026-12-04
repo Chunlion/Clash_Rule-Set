@@ -11,7 +11,7 @@ Anchor_PR: &Anchor_PR {type: http, interval: 86400, proxy: DIRECT, health-check:
 Anchor_OB: &Anchor_OB {type: select, default-selected: 一键代理, proxies: [一键代理, 全局均衡, 家宽节点, 香港手动, 日本手动, 澳门手动, 台湾手动, 韩国手动, 新加坡手动, 美国手动, 欧洲手动, 香港自动, 日本自动, 澳门自动, 台湾自动, 韩国自动, 新加坡自动, 美国自动, 欧洲自动, 香港故转, 日本故转, 澳门故转, 台湾故转, 韩国故转, 新加坡故转, 美国故转, 欧洲故转, 其他手动]}
 Anchor_SP: &Anchor_SP {type: select, default-selected: 一键代理, proxies: [一键代理, 全局均衡, 家宽节点, 香港手动, 日本手动, 澳门手动, 台湾手动, 韩国手动, 新加坡手动, 美国手动, 欧洲手动, 香港自动, 日本自动, 澳门自动, 台湾自动, 韩国自动, 新加坡自动, 美国自动, 欧洲自动, 香港故转, 日本故转, 澳门故转, 台湾故转, 韩国故转, 新加坡故转, 美国故转, 欧洲故转, 其他手动, DIRECT]}
 Anchor_AI: &Anchor_AI {type: select, default-selected: 家宽节点, proxies: [家宽节点, 美国手动, 一键代理, 全局均衡, 香港手动, 日本手动, 澳门手动, 台湾手动, 韩国手动, 新加坡手动, 欧洲手动, 香港自动, 日本自动, 澳门自动, 台湾自动, 韩国自动, 新加坡自动, 美国自动, 欧洲自动, 香港故转, 日本故转, 澳门故转, 台湾故转, 韩国故转, 新加坡故转, 美国故转, 欧洲故转, 其他手动]}
-Anchor_UK: &Anchor_UK {type: select, default-selected: 欧洲手动, proxies: [欧洲手动, 美国手动, 一键代理, 其他手动, DIRECT]}
+Anchor_UK: &Anchor_UK {type: select, default-selected: 欧洲手动, proxies: [欧洲手动, 美国手动, 一键代理, 其他手动]}
 # ③ 策略锚点
 Anchor_HS: &Anchor_HS {type: select, empty-fallback: REJECT, include-all: true, exclude-type: direct}
 Anchor_FB: &Anchor_FB {type: fallback, empty-fallback: REJECT, expected-status: 204, url: 'https://www.google.com/generate_204', interval: 120, lazy: true, timeout: 2500, max-failed-times: 1, hidden: true}
@@ -168,8 +168,8 @@ dns:
   direct-nameserver-follow-policy: true                                 # 策略跟随  直连解析时遵循 nameserver-policy
 
   nameserver-policy:
-    "+.3gppnetwork.org": ["https://1.1.1.1/dns-query#一键代理", "https://dns.google/dns-query#一键代理"]  # 策略解析  VoWiFi ePDG 域名统一经代理解析，避免 VoWiFi 选 DIRECT 时 DNS 断连
-    "rule-set:vowifi": ["https://1.1.1.1/dns-query#一键代理", "https://dns.google/dns-query#一键代理"]    # 策略解析  VoWiFi 规则集域名统一经代理解析，避免 VoWiFi 选 DIRECT 时 DNS 断连
+    "+.3gppnetwork.org": ["https://1.1.1.1/dns-query#VoWiFi", "https://dns.google/dns-query#VoWiFi"]  # 策略解析  VoWiFi ePDG 域名经 VoWiFi 节点解析真实 IP
+    "rule-set:vowifi": ["https://1.1.1.1/dns-query#VoWiFi", "https://dns.google/dns-query#VoWiFi"]    # 策略解析  VoWiFi 规则集域名经 VoWiFi 节点解析真实 IP
     "rule-set:add_direct_domain": [223.5.5.5, 119.29.29.29]             # 策略解析  自定义直连域名使用国内 DNS
     "rule-set:cn_domain": [223.5.5.5, 119.29.29.29]                     # 策略解析  国内域名使用国内 DNS
     "rule-set:private_domain": [223.5.5.5, 119.29.29.29]                # 策略解析  私有域名使用国内 DNS

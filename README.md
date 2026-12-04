@@ -272,10 +272,11 @@ https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Chunlion_Rule-Set
 
 ### 5️⃣ fake-ip-filter 增强
 
-Fake-IP 过滤已收敛为**单一真源**：六份配置的 `fake-ip-filter` 只保留六条 `rule-set:` 引用，全部手工条目集中在 `rules/fakeip-filter-extra.yaml`——改一处，六份配置同时生效。`scripts/validate.py` 强制该形态，内联条目无法通过校验。
+Fake-IP 过滤已收敛为**单一真源**：六份配置的 `fake-ip-filter` 只保留七条 `rule-set:` 引用，全部手工条目集中在 `rules/fakeip-filter-extra.yaml`——改一处，六份配置同时生效。`scripts/validate.py` 强制该形态，内联条目无法通过校验。
 
 - `rule-set:fakeip_filter`（外部维护的 Fake-IP 兼容域名，DustinWin）
 - `rule-set:fakeip_filter_extra`（仓库自维护补充集，即原先的内联清单）
+- `rule-set:google_fcm`（上游 MetaCubeX `googlefcm.mrs`，覆盖 12 个 `mtalk` 推送主机）
 - `rule-set:vowifi`（VoWiFi 网关与鉴权域名）
 - `rule-set:cn_domain` / `rule-set:private_domain` / `rule-set:add_direct_domain`
 
@@ -283,7 +284,7 @@ Fake-IP 过滤已收敛为**单一真源**：六份配置的 `fake-ip-filter` �
 
 | 类别 | 条目 |
 | --- | --- |
-| FCM / Google Play | `mtalk.google.com` 等 12 个 mtalk 主机 + `android.apis.google.com` + 6 个 googleapis 精确域名 |
+| FCM / Google Play | `android.apis.google.com` + 5 个 FCM/预配 `googleapis` 精确域名 + `lh3.googleusercontent.com`（12 个 `mtalk` 主机已交由 `google_fcm` 上游集维护） |
 | APNs 推送与唤醒 | `+.push.apple.com` |
 | 家庭网络与局域网 | `+.home.arpa`（RFC 8375）、`+.lan`、`+.local` |
 | STUN / TURN 打洞 | `+.stun.*`、`+.stun.*.*`、`+.turn.*`、`+.turn.*.*`（覆盖 `eu.stun.twilio.com` 等前缀形态） |
@@ -324,7 +325,7 @@ Fake-IP 过滤已收敛为**单一真源**：六份配置的 `fake-ip-filter` �
    - 同时使用 `emby_domain` 与 `emby_ip`，提升命中率。
 3. DNS 策略增强
    - `nameserver-policy` 增加 `add_direct_domain`，并与 `geosite:cn,private` 配合覆盖国内/私有域名（去除同源重复登记）。
-   - `fake-ip-filter` 收敛为单一真源：六份配置只保留六条 `rule-set:` 引用，手工条目全部集中在 `rules/fakeip-filter-extra.yaml`（FCM/APNs/home.arpa/lan/local/ntp/stun/turn/反向解析/连通性探测），被外部集覆盖的冗余项已核删；validate.py 禁止内联条目回流。
+   - `fake-ip-filter` 收敛为单一真源：六份配置只保留七条 `rule-set:` 引用（含 `google_fcm`），手工条目全部集中在 `rules/fakeip-filter-extra.yaml`（FCM API/APNs/home.arpa/lan/local/ntp/stun/turn/反向解析/连通性探测），被外部集覆盖的冗余项已核删；validate.py 禁止内联条目回流。
    - `proxy-server-nameserver` 升级使用 `DoH (alidns 和 doh.pub)`。
    - JS 覆写会保留订阅中非公共的私有 DNS，以及与实际节点服务器域名匹配的 hosts 和 DNS policy，避免覆写后节点域名失效。
    - 显式启用配置 hosts 与系统 hosts，并为回环、私网、链路本地和 CGNAT/Tailscale 目标关闭嗅探。
