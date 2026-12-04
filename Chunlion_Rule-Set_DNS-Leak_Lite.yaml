@@ -11,7 +11,7 @@ Anchor_PR: &Anchor_PR {type: http, interval: 86400, proxy: DIRECT, health-check:
 Anchor_OB: &Anchor_OB {type: select, default-selected: 一键代理, proxies: [一键代理, 全局最优, 稳定备用, 香港节点, 日本节点, 澳门节点, 台湾节点, 韩国节点, 新加坡节点, 美国节点, 欧洲节点, 家宽节点, 其他节点]}
 Anchor_SP: &Anchor_SP {type: select, default-selected: 一键代理, proxies: [一键代理, 全局最优, 稳定备用, 香港节点, 日本节点, 澳门节点, 台湾节点, 韩国节点, 新加坡节点, 美国节点, 欧洲节点, 家宽节点, 其他节点, DIRECT]}
 Anchor_AI: &Anchor_AI {type: select, default-selected: 家宽节点, proxies: [家宽节点, 美国节点, 一键代理, 香港节点, 日本节点, 澳门节点, 台湾节点, 韩国节点, 新加坡节点, 欧洲节点, 其他节点]}
-Anchor_UK: &Anchor_UK {type: select, default-selected: 欧洲节点, proxies: [欧洲节点,美国节点,其他节点,DIRECT]}
+Anchor_UK: &Anchor_UK {type: select, default-selected: 欧洲节点, proxies: [欧洲节点, 美国节点, 一键代理, 其他节点, DIRECT]}
 # ③ 策略锚点
 Anchor_HS: &Anchor_HS {type: select, empty-fallback: REJECT, include-all: true, exclude-type: direct}
 Anchor_UT_Global: &Anchor_UT_Global {type: url-test, empty-fallback: REJECT, expected-status: 204, url: 'https://www.google.com/generate_204', interval: 300, lazy: true, tolerance: 30, timeout: 2500, hidden: true, include-all: true, exclude-type: direct}
@@ -166,11 +166,13 @@ dns:
   direct-nameserver-follow-policy: true                                 # 策略跟随  直连解析时遵循 nameserver-policy
 
   nameserver-policy:
-    "+.3gppnetwork.org": ["https://1.1.1.1/dns-query#VoWiFi", "https://dns.google/dns-query#VoWiFi"]  # 策略解析  VoWiFi ePDG 域名经 VoWiFi 节点解析真实 IP
-    "rule-set:vowifi": ["https://1.1.1.1/dns-query#VoWiFi", "https://dns.google/dns-query#VoWiFi"]    # 策略解析  VoWiFi 规则集域名经 VoWiFi 节点解析真实 IP
+    "+.3gppnetwork.org": ["https://1.1.1.1/dns-query#一键代理", "https://dns.google/dns-query#一键代理"]  # 策略解析  VoWiFi ePDG 域名统一经代理解析，避免 VoWiFi 选 DIRECT 时 DNS 断连
+    "rule-set:vowifi": ["https://1.1.1.1/dns-query#一键代理", "https://dns.google/dns-query#一键代理"]    # 策略解析  VoWiFi 规则集域名统一经代理解析，避免 VoWiFi 选 DIRECT 时 DNS 断连
     "rule-set:add_direct_domain": [223.5.5.5, 119.29.29.29]             # 策略解析  自定义直连域名使用国内 DNS
     "rule-set:cn_domain": [223.5.5.5, 119.29.29.29]                     # 策略解析  国内域名使用国内 DNS
     "rule-set:private_domain": [223.5.5.5, 119.29.29.29]                # 策略解析  私有域名使用国内 DNS
+    "mtalk.google.com,mtalk4.google.com,mtalk-staging.google.com,mtalk-dev.google.com,alt1-mtalk.google.com,alt2-mtalk.google.com,alt3-mtalk.google.com,alt4-mtalk.google.com,alt5-mtalk.google.com,alt6-mtalk.google.com,alt7-mtalk.google.com,alt8-mtalk.google.com": ["https://1.1.1.1/dns-query#Google", "https://1.0.0.1/dns-query#Google"]  # 策略解析  FCM 长连接域名经 Google 代理纯 IP DoH 解析真实 IP
+    "fcm.googleapis.com,fcm-xmpp.googleapis.com,iid.googleapis.com,firebaseinstallations.googleapis.com,device-provisioning.googleapis.com,android.apis.google.com": ["https://1.1.1.1/dns-query#Google", "https://1.0.0.1/dns-query#Google"]  # 策略解析  FCM 服务与设备预配域名经 Google 代理纯 IP DoH 解析真实 IP
 
   nameserver:
     - https://dns.alidns.com/dns-query                                  # 默认解析  阿里 DoH，普通域名默认解析

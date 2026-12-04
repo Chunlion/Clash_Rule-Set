@@ -215,11 +215,13 @@ function main(config) {
     'direct-nameserver': ['223.5.5.5', '119.29.29.29'],
     'direct-nameserver-follow-policy': true,
     'nameserver-policy': {
-      '+.3gppnetwork.org': ['https://1.1.1.1/dns-query#VoWiFi', 'https://dns.google/dns-query#VoWiFi'],
-      'rule-set:vowifi': ['https://1.1.1.1/dns-query#VoWiFi', 'https://dns.google/dns-query#VoWiFi'],
+      '+.3gppnetwork.org': ['https://1.1.1.1/dns-query#一键代理', 'https://dns.google/dns-query#一键代理'],
+      'rule-set:vowifi': ['https://1.1.1.1/dns-query#一键代理', 'https://dns.google/dns-query#一键代理'],
       'rule-set:add_direct_domain': ['223.5.5.5', '119.29.29.29'],
       'rule-set:cn_domain': ['223.5.5.5', '119.29.29.29'],
-      'rule-set:private_domain': ['223.5.5.5', '119.29.29.29']
+      'rule-set:private_domain': ['223.5.5.5', '119.29.29.29'],
+      'mtalk.google.com,mtalk4.google.com,mtalk-staging.google.com,mtalk-dev.google.com,alt1-mtalk.google.com,alt2-mtalk.google.com,alt3-mtalk.google.com,alt4-mtalk.google.com,alt5-mtalk.google.com,alt6-mtalk.google.com,alt7-mtalk.google.com,alt8-mtalk.google.com': ['https://1.1.1.1/dns-query#Google', 'https://1.0.0.1/dns-query#Google'],
+      'fcm.googleapis.com,fcm-xmpp.googleapis.com,iid.googleapis.com,firebaseinstallations.googleapis.com,device-provisioning.googleapis.com,android.apis.google.com': ['https://1.1.1.1/dns-query#Google', 'https://1.0.0.1/dns-query#Google']
     },
     // 本配置不启用 fallback / fallback-filter；Fake-IP 代理连接通常由代理侧解析。
     // respect-rules 控制 DNS 连接路由，不替代 fallback 的解析回退功能。
@@ -263,7 +265,7 @@ function main(config) {
     { name: 'PayPal', type: 'select', proxies: ['欧洲节点', ...Anchor_SP.filter(name => !['欧洲节点', '全局最优', '稳定备用'].includes(name))], icon: 'https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/04ProxySoft/paypal(2).png' },
     { name: 'Crypto', type: 'select', proxies: ['台湾节点', ...Anchor_SP.filter(name => !['台湾节点', '全局最优', '稳定备用', '香港节点', '新加坡节点', '日本节点'].includes(name))], icon: 'https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/04ProxySoft/Bitcoin.png' },
     { name: 'Games', type: 'select', proxies: Anchor_SP, icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Game.png' },
-    { name: 'VoWiFi', type: 'select', proxies: ['欧洲节点', '美国节点', '其他节点', 'DIRECT'], icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/WiFi.png' },
+    { name: 'VoWiFi', type: 'select', proxies: ['欧洲节点', '美国节点', '一键代理', '其他节点', 'DIRECT'], icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/WiFi.png' },
     { name: '兜底流量', type: 'select', proxies: Anchor_OB, icon: 'https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Final.png' },
     // 区域与特殊策略组
     { name: '全局最优', type: 'url-test', url: 'https://www.google.com/generate_204', interval: 300, lazy: true, tolerance: 30, timeout: 2500, hidden: true, 'include-all': true, 'exclude-filter': excludeInfoFilter },
