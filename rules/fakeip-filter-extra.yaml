@@ -22,6 +22,7 @@
 #
 # 修改后运行 scripts/build_uk_banks.py --ruleset fakeip-filter-extra --mihomo <mihomo 路径> 重新生成 MRS。
 domain_set:
+  - lh3.googleusercontent.com # Chrome 扩展安装图标
   # FCM / Google Play 推送与设备预配。外部集无任何 google 条目（grep 零命中），
   # 删除会导致 Android 推送与唤醒拿到 Fake-IP。勿以 *.google.com 代替——
   # 那将令全部 Google 服务回到真实 IP，反而扩大泄露面。
