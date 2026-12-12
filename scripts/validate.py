@@ -274,11 +274,11 @@ def normalized_groups(config: dict[str, Any]) -> list[dict[str, Any]]:
 
 def validate_region_filters(config: dict[str, Any]) -> None:
     samples = {
-        "HK": ["HK01", "hk_02", "Hong Kong"],
-        "JP": ["JP03"], "US": ["US02"], "MO": ["MO01"],
-        "TW": ["TW01"], "KR": ["KR01"], "SG": ["SG01"],
+        "HK": ["HK01", "hk_02", "Hong Kong", "HKBN01", "PCCW01"],
+        "JP": ["JP03"], "US": ["US02", "美国 01 | AT&T 家宽"], "MO": ["MO01"],
+        "TW": ["TW01", "HiNet01"], "KR": ["KR01"], "SG": ["SG01"],
         "EU": ["NO", "SE", "IT", "AT", "BE", "IS", "MT", "MLT", "DE01", "UK_02"],
-        "OT": ["Hongqi", "MUSIC", "No.01", "SHK01"],
+        "OT": ["Hongqi", "MUSIC", "No.01", "No. 01", "SHK01"],
     }
     # Python 要求全局大小写标记位于开头，Mihomo 模板将它放在 ^ 后。
     filters = {
