@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import json
+import re
 import subprocess
 import urllib.error
 import urllib.request
@@ -194,8 +195,9 @@ def validate_references(name: str, config: dict[str, Any]) -> None:
             target = parts[-1] if parts[0] in {"AND", "OR"} else parts[2]
             if target not in known_targets:
                 raise AssertionError(f"{name}: unknown rule target {target!r}")
-        if parts[0] == "RULE-SET" and parts[1] not in providers:
-            raise AssertionError(f"{name}: unknown rule provider {parts[1]!r}")
+        for provider in re.findall(r"(?:^|\()RULE-SET,([^,)]+)", rule):
+            if provider not in providers:
+                raise AssertionError(f"{name}: unknown rule provider {provider!r}")
 
     for group in groups:
         for target in group.get("proxies", []):
@@ -270,12 +272,33 @@ def normalized_groups(config: dict[str, Any]) -> list[dict[str, Any]]:
     return groups
 
 
+def validate_region_filters(config: dict[str, Any]) -> None:
+    samples = {
+        "HK": ["HK01", "hk_02", "Hong Kong"],
+        "JP": ["JP03"], "US": ["US02"], "MO": ["MO01"],
+        "TW": ["TW01"], "KR": ["KR01"], "SG": ["SG01"],
+        "EU": ["NO", "SE", "IT", "AT", "BE", "IS", "MT", "MLT", "DE01", "UK_02"],
+        "OT": ["Hongqi", "MUSIC", "No.01", "SHK01"],
+    }
+    # Python 要求全局大小写标记位于开头，Mihomo 模板将它放在 ^ 后。
+    filters = {
+        key: re.compile(config[f"Anchor_{key}"].replace("^(?i)", "(?i)^"))
+        for key in samples
+    }
+    for region, names in samples.items():
+        for name in names:
+            matches = [key for key, pattern in filters.items() if pattern.search(name)]
+            if matches != [region]:
+                raise AssertionError(f"{name}: expected {region}, matched {matches}")
+
+
 def validate_pair(stem: str) -> None:
     yaml_config = load_yaml(ROOT / f"{stem}.yaml")
     js_config = load_js(ROOT / f"{stem}.js")
 
     validate_references(f"{stem}.yaml", yaml_config)
     validate_references(f"{stem}.js", js_config)
+    validate_region_filters(yaml_config)
 
     for key in CRITICAL_KEYS:
         if yaml_config.get(key) != js_config.get(key):
@@ -464,7 +487,20 @@ def validate_pair(stem: str) -> None:
     if "unrelated.example" in proxy_policy:
         raise AssertionError(f"{stem}: JS override retained an unrelated DNS policy")
 
-    cn_index = yaml_config["rules"].index("RULE-SET,games_cn_domain,DIRECT")
+    rules = yaml_config["rules"]
+    lite = stem.endswith("_Lite")
+    tv, apple, ai = ("apple_tvplus_domain", "apple_cn_domain", "ai_not_cn_domain") if lite else ("appletv_domain", "apple_cn", "ai")
+    if rules.index(f"RULE-SET,{tv},Streaming") >= rules.index(f"RULE-SET,{apple},DIRECT"):
+        raise AssertionError(f"{stem}: Apple TV+ must precede Apple CN")
+    domestic = f"AND,((RULE-SET,cn_domain),(OR,((RULE-SET,{ai}),(RULE-SET,games_domain),(RULE-SET,disney_domain)))),DIRECT"
+    if rules.index(domestic) >= min(rules.index(rule) for rule in (
+        f"RULE-SET,{ai},AI Services", "RULE-SET,games_domain,Games", "RULE-SET,disney_domain,Streaming"
+    )):
+        raise AssertionError(f"{stem}: domestic exceptions must precede service rules")
+    if rules.index("RULE-SET,ai_custom_regex,AI Services") >= rules.index("RULE-SET,google_domain,Google"):
+        raise AssertionError(f"{stem}: Vertex AI must precede Google")
+
+    cn_index = rules.index("RULE-SET,games_cn_domain,DIRECT")
     games_index = yaml_config["rules"].index("RULE-SET,games_domain,Games")
     if cn_index >= games_index:
         raise AssertionError(f"{stem}: games_cn_domain must precede games_domain")
@@ -511,6 +547,17 @@ def probe_url(url: str, size_limit: int | None = None) -> tuple[int, int | None]
                     content = response.read(size_limit + 1)
                     if len(content) > size_limit:
                         return f"HTTP {status} -> response exceeds {size_limit} bytes"
+                    if not content or (url.endswith(".mrs") and not content.startswith(bytes.fromhex("28b52ffd"))):
+                        last_error = f"{method} -> empty response or invalid MRS frame header"
+                        continue
+                    if url.endswith(".yaml"):
+                        try:
+                            data = yaml.safe_load(content)
+                        except yaml.YAMLError:
+                            data = None
+                        if not isinstance(data, dict) or not isinstance(data.get("payload"), list) or not data["payload"]:
+                            last_error = f"{method} -> invalid or empty YAML payload"
+                            continue
                     return status, len(content)
             except urllib.error.HTTPError as error:
                 last_error = f"{method} -> HTTP {error.code}"
