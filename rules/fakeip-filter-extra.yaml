@@ -47,3 +47,12 @@ domain_suffix_set:
   - stun.*.*                  # STUN：stun.X.Y 与 X.Y.stun.<任意深度>
   - turn.*                    # TURN：turn.X 与 X.turn.<任意深度>
   - turn.*.*                  # TURN：turn.X.Y 与 X.Y.turn.<任意深度>
+  # 国内远控打洞依赖真实解析，即使上游国内域名集调整也保留这些条目。
+  - todesk.com                # ToDesk
+  - sunlogin.oray.com         # 向日葵
+  - sunlogin.com
+  - sunlogin.net
+  - uuyc.163.com              # 网易 UU 远程
+  - raylink.live              # RayLink
+  - asklink.com               # 连连控
+  - os-os.com                 # 无界趣连
