@@ -272,12 +272,12 @@ https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Chunlion_Rule-Set
 
 ### 5️⃣ fake-ip-filter 增强
 
-Fake-IP 过滤已收敛为**单一真源**：六份配置的 `fake-ip-filter` 只保留七条 `rule-set:` 引用，全部手工条目集中在 `rules/fakeip-filter-extra.yaml`——改一处，六份配置同时生效。`scripts/validate.py` 强制该形态，内联条目无法通过校验。
+Fake-IP 过滤已收敛为**单一真源**：四份公开模板的 `fake-ip-filter` 只保留八条 `rule-set:` 引用，手工补充条目集中在 `rules/fakeip-filter-extra.yaml`。`scripts/validate.py` 强制该形态，内联条目无法通过校验。
 
 - `rule-set:fakeip_filter`（外部维护的 Fake-IP 兼容域名，DustinWin）
 - `rule-set:fakeip_filter_extra`（仓库自维护补充集，即原先的内联清单）
 - `rule-set:google_fcm`（上游 MetaCubeX `googlefcm.mrs`，覆盖 12 个 `mtalk` 推送主机）
-- `rule-set:vowifi`（VoWiFi 网关与鉴权域名）
+- `rule-set:vowifi` / `rule-set:vowifi_keyword`（VoWiFi 网关与鉴权域名）
 - `rule-set:cn_domain` / `rule-set:private_domain` / `rule-set:add_direct_domain`
 
 `fakeip-filter-extra.yaml` 的收录标准：确实需要真实 IP（推送、时间同步、打洞、局域网、反向解析、连通性探测），且不被外部 `fakeip_filter` 覆盖：
@@ -325,9 +325,9 @@ Fake-IP 过滤已收敛为**单一真源**：六份配置的 `fake-ip-filter` �
    - 同时使用 `emby_domain` 与 `emby_ip`，提升命中率。
 3. DNS 策略增强
    - `nameserver-policy` 增加 `add_direct_domain`，并与 `geosite:cn,private` 配合覆盖国内/私有域名（去除同源重复登记）。
-   - `fake-ip-filter` 收敛为单一真源：六份配置只保留七条 `rule-set:` 引用（含 `google_fcm`），手工条目全部集中在 `rules/fakeip-filter-extra.yaml`（FCM API/APNs/home.arpa/lan/local/ntp/stun/turn/反向解析/连通性探测），被外部集覆盖的冗余项已核删；validate.py 禁止内联条目回流。
+   - `fake-ip-filter` 收敛为单一真源：公开模板只保留八条 `rule-set:` 引用（含 `google_fcm`），手工条目全部集中在 `rules/fakeip-filter-extra.yaml`（FCM API/APNs/home.arpa/lan/local/ntp/stun/turn/反向解析/连通性探测），被外部集覆盖的冗余项已核删；validate.py 禁止内联条目回流。
    - `proxy-server-nameserver` 升级使用 `DoH (alidns 和 doh.pub)`。
-   - JS 覆写会保留订阅中非公共的私有 DNS，以及与实际节点服务器域名匹配的 hosts 和 DNS policy，避免覆写后节点域名失效。
+   - JS 覆写会保留订阅中非公共的私有 DNS，以及与实际节点服务器域名及其 hosts 别名匹配的 hosts 和 DNS policy，避免覆写后节点域名失效。
    - 显式启用配置 hosts 与系统 hosts，并为回环、私网、链路本地和 CGNAT/Tailscale 目标关闭嗅探。
    - 不启用额外的 `fallback` / `fallback-filter` 解析回退。
 4. 测速与直连优化

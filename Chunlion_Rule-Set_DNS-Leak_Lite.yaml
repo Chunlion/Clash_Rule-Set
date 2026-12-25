@@ -6,7 +6,7 @@
 
 # ※※※※※※※※※※※※※※※ 锚点区域 ※※※※※※※※※※※※※※※
 # ① 订阅锚点
-Anchor_PR: &Anchor_PR {type: http, interval: 86400, proxy: DIRECT, health-check: {enable: true, url: 'https://www.google.com/generate_204', interval: 300, expected-status: 204}, filter: "^(?i)(?!.*(群|返利|邀请|客服|工单|官网|网站|网址|邮箱|订阅|套餐|流量|到期|过期|剩余|重置|通知|更新|作者|频道|获取|下次|版本|官址|已用|联系|贩卖|倒卖|地址|说明|教程|关注|加入|http|expire|traffic|reset|subscription|remaining|used|total|email|panel|channel|author)).*$"}
+Anchor_PR: &Anchor_PR {type: http, interval: 86400, proxy: DIRECT, health-check: {enable: true, url: 'https://www.google.com/generate_204', interval: 300, expected-status: 204}, filter: "^(?i)(?!.*(群|返利|邀请|客服|工单|官网|网站|网址|邮箱|订阅|套餐|流量|到期|过期|剩余|重置|通知|更新|作者|频道|获取|下次|版本|官址|已用|联系|贩卖|倒卖|地址|说明|教程|关注|加入|https?://|expire|traffic|reset|subscription|remaining|used|total|email|panel|channel|author)).*$"}
 # ② 出站锚点
 Anchor_OB: &Anchor_OB {type: select, default-selected: 一键代理, proxies: [一键代理, 全局最优, 稳定备用, 香港节点, 日本节点, 澳门节点, 台湾节点, 韩国节点, 新加坡节点, 美国节点, 欧洲节点, 家宽节点, 其他节点]}
 Anchor_SP: &Anchor_SP {type: select, default-selected: 一键代理, proxies: [一键代理, 全局最优, 稳定备用, 香港节点, 日本节点, 澳门节点, 台湾节点, 韩国节点, 新加坡节点, 美国节点, 欧洲节点, 家宽节点, 其他节点, DIRECT]}
@@ -148,6 +148,7 @@ dns:
     - "rule-set:fakeip_filter_extra"                                   # 真实解析  仓库自维护补充集（FCM API/APNs/home.arpa/stun/turn/ntp）
     - "rule-set:google_fcm"                                            # 真实解析  上游 MetaCubeX Google FCM 推送域名集（mtalk*）
     - "rule-set:vowifi"                                                # 真实解析  VoWiFi 网关与鉴权域名
+    - "rule-set:vowifi_keyword"                                        # 真实解析  ePDG 网关
     - "rule-set:cn_domain"                                              # 真实解析  国内域名，配合国内直连规则使用
     - "rule-set:private_domain"                                         # 真实解析  私有网络 / 内网相关域名
     - "rule-set:add_direct_domain"                                      # 真实解析  自定义直连域名规则集
@@ -169,6 +170,7 @@ dns:
   nameserver-policy:
     "+.3gppnetwork.org": ["https://1.1.1.1/dns-query#VoWiFi", "https://dns.google/dns-query#VoWiFi"]  # 策略解析  VoWiFi ePDG 域名经 VoWiFi 节点解析真实 IP
     "rule-set:vowifi": ["https://1.1.1.1/dns-query#VoWiFi", "https://dns.google/dns-query#VoWiFi"]    # 策略解析  VoWiFi 规则集域名经 VoWiFi 节点解析真实 IP
+    "rule-set:vowifi_keyword": ["https://1.1.1.1/dns-query#VoWiFi", "https://dns.google/dns-query#VoWiFi"]    # 策略解析  ePDG 网关
     "rule-set:add_direct_domain": [223.5.5.5, 119.29.29.29]             # 策略解析  自定义直连域名使用国内 DNS
     "rule-set:cn_domain": [223.5.5.5, 119.29.29.29]                     # 策略解析  国内域名使用国内 DNS
     "rule-set:private_domain": [223.5.5.5, 119.29.29.29]                # 策略解析  私有域名使用国内 DNS

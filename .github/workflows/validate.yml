@@ -51,7 +51,7 @@ jobs:
           for ruleset in rules/*.mrs; do
             python scripts/build_uk_banks.py --ruleset "$(basename "$ruleset" .mrs)" --check
           done
-      - run: python scripts/validate.py
+      - run: python scripts/validate.py --check-mihomo
         if: github.event_name == 'push' || github.event_name == 'pull_request'
       - run: python scripts/validate.py --check-urls
         if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
