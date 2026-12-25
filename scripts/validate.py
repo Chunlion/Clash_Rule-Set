@@ -3,7 +3,9 @@ from __future__ import annotations
 import argparse
 import json
 import re
+import shutil
 import subprocess
+import tempfile
 import urllib.error
 import urllib.request
 from pathlib import Path
@@ -34,6 +36,7 @@ EXPECTED_FAKEIP_FILTER = [
     "rule-set:fakeip_filter_extra",
     "rule-set:google_fcm",
     "rule-set:vowifi",
+    "rule-set:vowifi_keyword",
     "rule-set:cn_domain",
     "rule-set:private_domain",
     "rule-set:add_direct_domain",
@@ -159,6 +162,7 @@ def load_js(path: Path, initial_config: dict[str, Any] | None = None) -> dict[st
             text=True,
             encoding="utf-8",
             input=json.dumps(initial_config or {"proxies": [], "proxy-providers": {}}),
+            timeout=30,
         )
     except FileNotFoundError as error:
         raise AssertionError("node not found; install Node.js to render the JS configs") from error
@@ -292,6 +296,118 @@ def validate_region_filters(config: dict[str, Any]) -> None:
                 raise AssertionError(f"{name}: expected {region}, matched {matches}")
 
 
+def subscription_fixture() -> dict[str, Any]:
+    names = ("Google", "Google-node", "VoWiFi", "香港 Naive HTTPS/H2", "德国 XHTTP")
+    proxies = [
+        {"name": name, "type": "http", "server": "127.0.0.1", "port": 65530}
+        for name in names
+    ]
+    proxies[-1]["server"] = "node.example.invalid"
+    proxies[-1]["dialer-proxy"] = "Google"
+    return {
+        "proxies": proxies,
+        "hosts": {
+            "node.example.invalid": "edge.example.invalid.",
+            "edge.example.invalid": ["final.example.invalid"],
+            "final.example.invalid": ["192.0.2.8", "2001:db8::8"],
+            "unused.example.invalid": "192.0.2.9",
+        },
+        "proxy-providers": {
+            "sample": {
+                "type": "inline",
+                "payload": [dict(proxies[0], name="provider-node", **{"dialer-proxy": "Google"})],
+                "override": {"dialer-proxy": "VoWiFi"},
+            },
+        },
+        "dns": {
+            "proxy-server-nameserver": ["https://10.0.0.53/dns-query#Google&h3=true"],
+            "proxy-server-nameserver-policy": {
+                "final.example.invalid": "https://10.0.0.53/dns-query#VoWiFi",
+            },
+        },
+    }
+
+
+def validate_subscription_override(stem: str, template: dict[str, Any]) -> None:
+    initial = subscription_fixture()
+    rendered = load_js(ROOT / f"{stem}.js", initial)
+    expected_names = ["Google-node-2", "Google-node", "VoWiFi-node", "香港 Naive HTTPS/H2", "德国 XHTTP"]
+    if [node["name"] for node in rendered["proxies"]] != expected_names:
+        raise AssertionError(f"{stem}: conflicting node rename mismatch")
+    if rendered["proxy-groups"] != template["proxy-groups"] or rendered["rules"] != template["rules"]:
+        raise AssertionError(f"{stem}: conflicting node changed generated groups or rules")
+    sample = rendered["proxy-providers"]["sample"]
+    if (rendered["proxies"][-1]["dialer-proxy"], sample["payload"][0]["dialer-proxy"],
+            sample["override"]["dialer-proxy"]) != ("Google-node-2", "Google-node-2", "VoWiFi-node"):
+        raise AssertionError(f"{stem}: conflicting node dialer references were lost")
+    dns = rendered["dns"]
+    if "https://10.0.0.53/dns-query#Google-node-2&h3=true" not in dns["proxy-server-nameserver"]:
+        raise AssertionError(f"{stem}: conflicting node DNS reference was lost")
+    if dns["proxy-server-nameserver-policy"].get("final.example.invalid") != "https://10.0.0.53/dns-query#VoWiFi-node":
+        raise AssertionError(f"{stem}: alias-target DNS policy or node reference was lost")
+    for host in ("node.example.invalid", "edge.example.invalid", "final.example.invalid"):
+        if rendered["hosts"].get(host) != initial["hosts"][host]:
+            raise AssertionError(f"{stem}: proxy hosts alias chain was truncated")
+    if "unused.example.invalid" in rendered["hosts"]:
+        raise AssertionError(f"{stem}: unrelated hosts mapping was retained")
+
+    # Retained inbound and provider settings must still refer to the original node.
+    initial["listeners"] = [{"name": "local", "type": "http", "port": 10080, "proxy": "Google"}]
+    initial["tunnels"] = [
+        {"network": ["tcp"], "address": "127.0.0.1:10081", "target": "127.0.0.1:10082", "proxy": "Google"},
+        "tcp,127.0.0.1:10083,127.0.0.1:10084,VoWiFi",
+    ]
+    initial["proxy-providers"]["remote"] = {"type": "http", "proxy": "Google"}
+    references = load_js(ROOT / f"{stem}.js", initial)
+    if (references["listeners"][0]["proxy"], references["tunnels"][0]["proxy"],
+            references["tunnels"][1].split(",")[-1], references["proxy-providers"]["remote"]["proxy"]) != (
+            "Google-node-2", "Google-node-2", "VoWiFi-node", "Google-node-2"):
+        raise AssertionError(f"{stem}: retained node references were lost")
+    del initial["proxy-providers"]["remote"]
+
+    # Invalid subscription aliases must not make the JS renderer loop indefinitely.
+    initial["hosts"]["final.example.invalid"] = "node.example.invalid"
+    cycle = load_js(ROOT / f"{stem}.js", initial)
+    if cycle["hosts"].get("final.example.invalid") != "node.example.invalid":
+        raise AssertionError(f"{stem}: alias traversal did not terminate with original mappings")
+
+
+def validate_mihomo(stem: str) -> None:
+    # Validate actual YAML and JS templates through the core without downloading providers.
+    yaml_config = load_yaml(ROOT / f"{stem}.yaml")
+    js_config = load_js(ROOT / f"{stem}.js", subscription_fixture())
+    with tempfile.TemporaryDirectory(prefix="mihomo-config-") as directory:
+        home = Path(directory)
+        for label, config in (("yaml", yaml_config), ("js", js_config)):
+            if label == "yaml":
+                config["proxy-providers"] = {
+                    "sample": {"type": "inline", "payload": subscription_fixture()["proxies"][3:4],
+                               "filter": config["Anchor_PR"]["filter"]}
+                }
+            for name, provider in config["rule-providers"].items():
+                url = provider["url"]
+                if url.startswith(LOCAL_RULE_URL_PREFIX):
+                    source = ROOT / url.removeprefix(LOCAL_RULE_URL_PREFIX)
+                    destination = home / source.name
+                    shutil.copyfile(source, destination)
+                    replacement = {"type": "file", "path": destination.name,
+                                   "behavior": provider["behavior"], "format": provider["format"]}
+                else:
+                    value = {"domain": "+.unrelated.invalid", "ipcidr": "203.0.113.0/24",
+                             "classical": "DOMAIN,unrelated.invalid"}[provider["behavior"]]
+                    replacement = {"type": "inline", "behavior": provider["behavior"], "payload": [value]}
+                config["rule-providers"][name] = replacement
+            path = home / f"{stem}-{label}.json"
+            path.write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
+            result = subprocess.run(
+                ["mihomo", "-d", directory, "-f", str(path), "-t"],
+                capture_output=True, text=True, timeout=30,
+            )
+            if result.returncode:
+                raise AssertionError(f"{stem}.{label}: Mihomo config test failed:\n{result.stdout}{result.stderr}")
+            print(f"PASS Mihomo -t {stem}.{label}")
+
+
 def validate_pair(stem: str) -> None:
     yaml_config = load_yaml(ROOT / f"{stem}.yaml")
     js_config = load_js(ROOT / f"{stem}.js")
@@ -311,9 +427,15 @@ def validate_pair(stem: str) -> None:
     dns = yaml_config["dns"]
     if dns.get("use-hosts") is not True or dns.get("use-system-hosts") is not True:
         raise AssertionError(f"{stem}: configured and system hosts must be enabled")
-    # fake-ip-filter 只允许规范化的六条 rule-set 引用；JS 侧由 CRITICAL_KEYS 的 dns 一致性兜底。
+    # fake-ip-filter 只允许规范化的 rule-set 引用；JS 侧由 CRITICAL_KEYS 的 dns 一致性兜底。
     if dns.get("fake-ip-filter") != EXPECTED_FAKEIP_FILTER:
         raise AssertionError(f"{stem}: fake-ip-filter must match the canonical rule-set references")
+    policy = dns["nameserver-policy"]
+    if policy.get("rule-set:vowifi_keyword") != policy["rule-set:vowifi"]:
+        raise AssertionError(f"{stem}: ePDG keyword DNS must use the VoWiFi policy")
+    keys = list(policy)
+    if keys.index("rule-set:vowifi_keyword") != keys.index("rule-set:vowifi") + 1:
+        raise AssertionError(f"{stem}: ePDG keyword DNS policy order mismatch")
 
     expected_private_addresses = [
         "127.0.0.0/8",
@@ -345,6 +467,17 @@ def validate_pair(stem: str) -> None:
             raise AssertionError(f"{stem}: YAML subscription filter missing {token!r}")
         if any(token not in item for item in js_info_filters):
             raise AssertionError(f"{stem}: JS subscription filter missing {token!r}")
+
+    for name in ("香港 Naive HTTPS/H2", "德国 XHTTP", "香港 Naive QUIC/H3", "US HTTP"):
+        if not re.search(provider_filter.replace("^(?i)", "(?i)^"), name) or any(
+            re.search(pattern, name) for pattern in js_info_filters
+        ):
+            raise AssertionError(f"{stem}: valid protocol node filtered: {name}")
+    for name in ("官网 https://example.invalid", "剩余流量", "HTTPS://example.invalid"):
+        if re.search(provider_filter.replace("^(?i)", "(?i)^"), name) or any(
+            not re.search(pattern, name) for pattern in js_info_filters
+        ):
+            raise AssertionError(f"{stem}: subscription info not filtered: {name}")
 
     if normalized_groups(yaml_config) != normalized_groups(js_config):
         raise AssertionError(f"{stem}: YAML/JS proxy-group mismatch")
@@ -486,6 +619,8 @@ def validate_pair(stem: str) -> None:
             raise AssertionError(f"{stem}: JS override did not preserve proxy DNS policy {policy_key!r}")
     if "unrelated.example" in proxy_policy:
         raise AssertionError(f"{stem}: JS override retained an unrelated DNS policy")
+
+    validate_subscription_override(stem, js_config)
 
     rules = yaml_config["rules"]
     lite = stem.endswith("_Lite")
@@ -633,11 +768,14 @@ def check_rule_set_sources() -> None:
 def main() -> None:
     parser = argparse.ArgumentParser(description="Validate Clash rule-set configs")
     parser.add_argument("--check-urls", action="store_true", help="probe every remote MRS rule URL")
+    parser.add_argument("--check-mihomo", action="store_true", help="test both templates with the installed Mihomo core")
     args = parser.parse_args()
     check_public_boundary()
     check_rule_set_sources()
     for stem in PAIRS:
         validate_pair(stem)
+        if args.check_mihomo:
+            validate_mihomo(stem)
     if args.check_urls:
         check_remote_urls()
 

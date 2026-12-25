@@ -75,6 +75,84 @@ function collectProxyDomainMappings(sources, domains, preserveUnknown = false) {
   return mappings;
 }
 
+// 保留节点 hosts 的后续别名及其 DNS policy，不保留无关域名。
+function collectProxyHosts(hosts, domains, preserveUnknown) {
+  let mappings;
+  let previousSize;
+  do {
+    previousSize = domains.size;
+    mappings = collectProxyDomainMappings([hosts], domains, preserveUnknown);
+    for (const value of Object.values(mappings)) {
+      const alias = Array.isArray(value) && value.length === 1 ? value[0] : value;
+      if (typeof alias !== 'string') continue;
+      const domain = alias.trim().toLowerCase().replace(/^\.+|\.+$/g, '');
+      if (domain && domain !== 'lan' && !domain.includes(':') && !/^\d+(?:\.\d+){3}$/.test(domain)) {
+        domains.add(domain);
+      }
+    }
+  } while (domains.size !== previousSize);
+  return mappings;
+}
+
+// 只改与生成策略组同名的内联节点；保留固定策略组及其引用。
+function renameConflictingNodes(config) {
+  const proxies = config.proxies || [];
+  const groups = new Set(config['proxy-groups'].map(group => group.name));
+  const providers = Object.values(config['proxy-providers'] || {});
+  const inlineNodes = providers.flatMap(provider => Array.isArray(provider.payload) ? provider.payload : []);
+  const occupied = new Set([...groups, ...proxies.map(proxy => proxy.name), ...inlineNodes.map(proxy => proxy.name)]);
+  const renamed = new Map();
+  for (const proxy of proxies) {
+    if (!groups.has(proxy.name)) continue;
+    const original = proxy.name;
+    let name = original + '-node';
+    for (let n = 2; occupied.has(name); n++) name = original + '-node-' + n;
+    renamed.set(original, name);
+    occupied.add(name);
+    proxy.name = name;
+  }
+  if (!renamed.size) return;
+
+  const replaceRef = (object, key) => {
+    if (object && renamed.has(object[key])) object[key] = renamed.get(object[key]);
+  };
+  for (const proxy of [...proxies, ...inlineNodes]) replaceRef(proxy, 'dialer-proxy');
+  for (const provider of providers) {
+    replaceRef(provider, 'proxy');
+    replaceRef(provider.override, 'dialer-proxy');
+  }
+  for (const listener of config.listeners || []) replaceRef(listener, 'proxy');
+  if (Array.isArray(config.tunnels)) {
+    config.tunnels = config.tunnels.map(tunnel => {
+      if (typeof tunnel === 'string') {
+        const parts = tunnel.split(',');
+        if (parts.length === 4 && renamed.has(parts[3].trim())) parts[3] = renamed.get(parts[3].trim());
+        return parts.join(',');
+      }
+      replaceRef(tunnel, 'proxy');
+      return tunnel;
+    });
+  }
+
+  // 已保留的订阅节点 DNS 也可能使用 #节点名（&参数保持原样）。
+  const rewriteNameserver = value => {
+    if (Array.isArray(value)) return value.map(rewriteNameserver);
+    if (typeof value !== 'string' || !value.includes('#')) return value;
+    const index = value.indexOf('#');
+    const fragment = value.slice(index + 1).split('&').map(part => {
+      if (part.includes('=')) return part;
+      let name = part;
+      try { name = decodeURIComponent(part); } catch { return part; }
+      return renamed.has(name) ? part + renamed.get(name).slice(name.length) : part;
+    }).join('&');
+    return value.slice(0, index + 1) + fragment;
+  };
+  const dns = config.dns;
+  dns['proxy-server-nameserver'] = rewriteNameserver(dns['proxy-server-nameserver']);
+  const policy = dns['proxy-server-nameserver-policy'] || {};
+  for (const key of Object.keys(policy)) policy[key] = rewriteNameserver(policy[key]);
+}
+
 function main(config) {
   const originalDnsConfig = config['dns'] || {};
   const providers = Object.values(config['proxy-providers'] || {});
@@ -85,11 +163,11 @@ function main(config) {
   // HTTP/file 集合在覆写阶段尚未展开，保留显式域名映射供后续节点解析。
   const preserveUnknown = providers.some(provider => provider.type === 'http' || provider.type === 'file');
   const privateNameservers = collectPrivateNameservers(originalDnsConfig);
+  const proxyServerHosts = collectProxyHosts(config['hosts'], proxyServerDomains, preserveUnknown);
   const proxyServerPolicy = collectProxyDomainMappings([
     originalDnsConfig['nameserver-policy'],
     originalDnsConfig['proxy-server-nameserver-policy']
   ], proxyServerDomains, preserveUnknown);
-  const proxyServerHosts = collectProxyDomainMappings([config['hosts']], proxyServerDomains, preserveUnknown);
 
   // ==================== 基础配置 ====================
   config['mixed-port'] = 7893;
@@ -199,6 +277,7 @@ function main(config) {
       'rule-set:fakeip_filter_extra',
       'rule-set:google_fcm',
       'rule-set:vowifi',
+      'rule-set:vowifi_keyword',
       'rule-set:cn_domain',
       'rule-set:private_domain',
       'rule-set:add_direct_domain'
@@ -218,6 +297,7 @@ function main(config) {
     'nameserver-policy': {
       '+.3gppnetwork.org': ['https://1.1.1.1/dns-query#VoWiFi', 'https://dns.google/dns-query#VoWiFi'],
       'rule-set:vowifi': ['https://1.1.1.1/dns-query#VoWiFi', 'https://dns.google/dns-query#VoWiFi'],
+      'rule-set:vowifi_keyword': ['https://1.1.1.1/dns-query#VoWiFi', 'https://dns.google/dns-query#VoWiFi'],
       'rule-set:add_direct_domain': ['223.5.5.5', '119.29.29.29'],
       'rule-set:cn_domain': ['223.5.5.5', '119.29.29.29'],
       'rule-set:private_domain': ['223.5.5.5', '119.29.29.29'],
@@ -233,7 +313,7 @@ function main(config) {
   const Anchor_OB = ['一键代理', '全局最优', '稳定备用', '香港节点', '日本节点', '澳门节点', '台湾节点', '韩国节点', '新加坡节点', '美国节点', '欧洲节点', '家宽节点', '其他节点'];
   const Anchor_SP = ['一键代理', '全局最优', '稳定备用', '香港节点', '日本节点', '澳门节点', '台湾节点', '韩国节点', '新加坡节点', '美国节点', '欧洲节点', '家宽节点', '其他节点', 'DIRECT'];
   const Anchor_AI = ['家宽节点', '美国节点', '一键代理', '香港节点', '日本节点', '澳门节点', '台湾节点', '韩国节点', '新加坡节点', '欧洲节点', '其他节点'];
-  const excludeInfoFilter = '(?i)(群|返利|邀请|客服|工单|官网|网站|网址|邮箱|订阅|套餐|流量|到期|过期|剩余|重置|通知|更新|作者|频道|获取|下次|版本|官址|已用|联系|贩卖|倒卖|地址|说明|教程|关注|加入|http|expire|traffic|reset|subscription|remaining|used|total|email|panel|channel|author)';
+  const excludeInfoFilter = '(?i)(群|返利|邀请|客服|工单|官网|网站|网址|邮箱|订阅|套餐|流量|到期|过期|剩余|重置|通知|更新|作者|频道|获取|下次|版本|官址|已用|联系|贩卖|倒卖|地址|说明|教程|关注|加入|https?://|expire|traffic|reset|subscription|remaining|used|total|email|panel|channel|author)';
 
 
   // 区域正则锚点转译
@@ -427,5 +507,6 @@ function main(config) {
       provider.proxy = '一键代理';
     }
   }
+  renameConflictingNodes(config);
   return config;
 }
