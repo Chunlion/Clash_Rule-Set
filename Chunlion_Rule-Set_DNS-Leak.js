@@ -163,10 +163,26 @@ function main(config) {
   // HTTP/file 集合在覆写阶段尚未展开，保留显式域名映射供后续节点解析。
   const preserveUnknown = providers.some(provider => provider.type === 'http' || provider.type === 'file');
   const privateNameservers = collectPrivateNameservers(originalDnsConfig);
-  const proxyServerHosts = collectProxyHosts(config['hosts'], proxyServerDomains, preserveUnknown);
+  const nodePolicy = originalDnsConfig['proxy-server-nameserver-policy'] || {};
+  // 未展开的订阅只能用节点专用 DNS 域名推断 hosts 范围。没有域名线索时保留原映射。
+  const patterns = preserveUnknown ? Object.keys(nodePolicy)
+    .flatMap(key => key.split(','))
+    .filter(key => hostPatternMatchesDomains(key, proxyServerDomains, true)) : [];
+  if (patterns.length) {
+    const suffix = key => key.trim().toLowerCase().replace(/^[+*]?\./, '');
+    for (const pattern of patterns) proxyServerDomains.add(suffix(pattern));
+    for (const host of Object.keys(config.hosts || {})) {
+      const domain = suffix(host);
+      const candidate = new Set([domain]);
+      if (patterns.some(pattern => hostPatternMatchesDomains(pattern, candidate))) {
+        proxyServerDomains.add(domain);
+      }
+    }
+  }
+  const proxyServerHosts = collectProxyHosts(config['hosts'], proxyServerDomains, preserveUnknown && !patterns.length);
   const proxyServerPolicy = collectProxyDomainMappings([
     originalDnsConfig['nameserver-policy'],
-    originalDnsConfig['proxy-server-nameserver-policy']
+    nodePolicy
   ], proxyServerDomains, preserveUnknown);
 
   // ==================== 基础配置 ====================
@@ -252,8 +268,8 @@ function main(config) {
   };
 
   config['hosts'] = {
-    'services.googleapis.cn': ['services.googleapis.com'],
-    ...proxyServerHosts
+    ...proxyServerHosts,
+    'services.googleapis.cn': ['services.googleapis.com']
   };
 
   // ==================== DNS 设置 ====================
@@ -382,7 +398,7 @@ function main(config) {
         "韩国": '^(?i)(?=.*(韩国|韓國|南韩|南韓|首尔|首爾|釜山|仁川|济州|濟州|🇰🇷|(?<![a-z])(?:KR|KOR)(?![a-z])|Korea|Seoul|Busan|Incheon|Jeju|Chuncheon|(?<![a-z])(?:SEL|ICN|GMP|PUS)(?![a-z]))).*$',
         "新加坡": '^(?i)(?=.*(新加坡|狮城|獅城|🇸🇬|(?<![a-z])(?:SG|SGP)(?![a-z])|Singapore|Changi|Jurong|(?<![a-z])(?:SIN|XSP)(?![a-z]))).*$',
         "美国": '^(?i)(?=.*(美国|美國|纽约|紐約|洛杉矶|洛杉磯|圣何塞|聖何塞|旧金山|舊金山|西雅图|西雅圖|芝加哥|达拉斯|達拉斯|亚特兰大|亞特蘭大|迈阿密|邁阿密|凤凰城|鳳凰城|硅谷|矽谷|华盛顿|華盛頓|🇺🇸|(?<![a-z])(?:US|USA|NA)(?![a-z])|United\\s?States|America|U\\.S\\.A?\\.?|New\\s?York|Los\\s?Angeles|San\\s?Jose|San\\s?Francisco|Seattle|Chicago|Dallas|Atlanta|Miami|Phoenix|Ashburn|Silicon\\s?Valley|Las\\s?Vegas|Denver|Boston|Houston|Washington|(?<![a-z])(?:NYC|SJC|JFK|EWR|LAX|ORD|ATL|DFW|SFO|MIA|SEA|IAD|DCA|PHX|LAS|DEN|BOS|IAH|SLC)(?![a-z]))).*$',
-        "欧洲": '^(?i)(?=.*(欧洲|歐洲|Europe|奥地利(?:共和国)?|Austria|比利时|比利時|Belgium|保加利亚|保加利亞|Bulgaria|克罗地亚|克羅地亞|Croatia|塞浦路斯|Cyprus|捷克|Czech(?:ia)?|丹麦|丹麥|Denmark|爱沙尼亚|愛沙尼亞|Estonia|芬兰|芬蘭|Finland|法国|法國|France|德国|德國|Germany|希腊|希臘|Greece|匈牙利|Hungary|爱尔兰|愛爾蘭|Ireland|意大利|義大利|Italy|拉脱维亚|拉脫維亞|Latvia|立陶宛|Lithuania|卢森堡|盧森堡|Luxembourg|马耳他|馬耳他|Malta|荷兰|荷蘭|Netherlands|波兰|波蘭|Poland|葡萄牙|Portugal|罗马尼亚|羅馬尼亞|Romania|斯洛伐克|Slovakia|斯洛文尼亚|斯洛維尼亞|Slovenia|西班牙|Spain|瑞典|Sweden|英国|英國|United\\s?Kingdom|Britain|England|Scotland|瑞士|Switzerland|挪威|Norway|冰岛|冰島|Iceland|(?<![a-z])(?:EU|EUR|UK|GB|GBR|DE|DEU|FR|FRA|NL|NLD|ES|ESP|CH|CHE|PL|POL|CZ|CZE|DK|DNK|FI|FIN|IE|IRL|PT|PRT|GR|GRC|HU|HUN|RO|ROU|LU|LUX|BG|BGR|HR|HRV|EE|EST|LV|LVA|LT|LTU|SK|SVK|SI|SVN|CY|CYP|AT(?!&)|BE|IT|SE|NO(?!\\.\\s*\\d)|IS|MT|MLT|AUT|BEL|ITA|SWE|NOR|ISL|MLA)(?![a-z])|London|Manchester|Frankfurt|Berlin|Munich|Paris|Amsterdam|Madrid|Barcelona|Rome|Milan|Vienna|Zurich|Geneva|Dublin|Brussels|Warsaw|Prague|Stockholm|Oslo|Helsinki|Copenhagen|Lisbon|Athens|Budapest|Bucharest|伦敦|倫敦|曼彻斯特|法兰克福|法蘭克福|柏林|慕尼黑|巴黎|阿姆斯特丹|马德里|馬德里|巴塞罗那|巴塞隆納|罗马|羅馬|米兰|米蘭|维也纳|維也納|苏黎世|蘇黎世|日内瓦|都柏林|布鲁塞尔|布魯塞爾|华沙|華沙|布拉格|斯德哥尔摩|奥斯陆|奧斯陸|赫尔辛基|哥本哈根|里斯本|雅典|布达佩斯|布加勒斯特|(?<![a-z])(?:LON|LHR|LGW|MAN|CDG|ORY|MUC|BER|AMS|MAD|BCN|FCO|MXP|VIE|ZRH|GVA|DUB|BRU|WAW|PRG|ARN|OSL|HEL|CPH|LIS|ATH|BUD|OTP)(?![a-z])|🇪🇺|🇬🇧|🇩🇪|🇫🇷|🇳🇱|🇪🇸|🇮🇹|🇵🇱|🇸🇪|🇨🇭|🇦🇹|🇧🇪|🇧🇬|🇭🇷|🇨🇾|🇨🇿|🇩🇰|🇪🇪|🇫🇮|🇬🇷|🇭🇺|🇮🇪|🇱🇻|🇱🇹|🇱🇺|🇲🇹|🇵🇹|🇷🇴|🇸🇰|🇸🇮|🇳🇴|🇮🇸)).*$'
+        "欧洲": '^(?i)(?=.*(欧洲|歐洲|Europe|奥地利(?:共和国)?|Austria|比利时|比利時|Belgium|保加利亚|保加利亞|Bulgaria|克罗地亚|克羅地亞|Croatia|塞浦路斯|Cyprus|捷克|Czech(?:ia)?|丹麦|丹麥|Denmark|爱沙尼亚|愛沙尼亞|Estonia|芬兰|芬蘭|Finland|法国|法國|France|德国|德國|Germany|希腊|希臘|Greece|匈牙利|Hungary|爱尔兰|愛爾蘭|Ireland|意大利|義大利|Italy|拉脱维亚|拉脫維亞|Latvia|立陶宛|Lithuania|卢森堡|盧森堡|Luxembourg|马耳他|馬耳他|Malta|荷兰|荷蘭|Netherlands|波兰|波蘭|Poland|葡萄牙|Portugal|罗马尼亚|羅馬尼亞|Romania|斯洛伐克|Slovakia|斯洛文尼亚|斯洛維尼亞|Slovenia|西班牙|Spain|瑞典|Sweden|英国|英國|United\\s?Kingdom|Britain|England|Scotland|瑞士|Switzerland|挪威|Norway|冰岛|冰島|Iceland|(?<![a-z])(?:EU|EUR|UK|(?<!\\d)(?<!\\d\\s)GB|GBR|DE|DEU|FR|FRA|NL|NLD|ES|ESP|CH|CHE|PL|POL|CZ|CZE|DK|DNK|FI|FIN|IE|IRL|PT|PRT|GR|GRC|HU|HUN|RO|ROU|LU|LUX|BG|BGR|HR|HRV|EE|EST|LV|LVA|LT|LTU|SK|SVK|SI|SVN|CY|CYP|AT(?!&)|BE|IT|SE|(?!(?-i:No)\\s*\\d)NO(?!\\.\\s*\\d)|IS|MT|MLT|AUT|BEL|ITA|SWE|NOR|ISL|MLA)(?![a-z])|London|Manchester|Frankfurt|Berlin|Munich|Paris|Amsterdam|Madrid|Barcelona|Rome|Milan|Vienna|Zurich|Geneva|Dublin|Brussels|Warsaw|Prague|Stockholm|Oslo|Helsinki|Copenhagen|Lisbon|Athens|Budapest|Bucharest|伦敦|倫敦|曼彻斯特|法兰克福|法蘭克福|柏林|慕尼黑|巴黎|阿姆斯特丹|马德里|馬德里|巴塞罗那|巴塞隆納|罗马|羅馬|米兰|米蘭|维也纳|維也納|苏黎世|蘇黎世|日内瓦|都柏林|布鲁塞尔|布魯塞爾|华沙|華沙|布拉格|斯德哥尔摩|奥斯陆|奧斯陸|赫尔辛基|哥本哈根|里斯本|雅典|布达佩斯|布加勒斯特|(?<![a-z])(?:LON|LHR|LGW|MAN|CDG|ORY|MUC|BER|AMS|MAD|BCN|FCO|MXP|VIE|ZRH|GVA|DUB|BRU|WAW|PRG|ARN|OSL|HEL|CPH|LIS|ATH|BUD|OTP)(?![a-z])|🇪🇺|🇬🇧|🇩🇪|🇫🇷|🇳🇱|🇪🇸|🇮🇹|🇵🇱|🇸🇪|🇨🇭|🇦🇹|🇧🇪|🇧🇬|🇭🇷|🇨🇾|🇨🇿|🇩🇰|🇪🇪|🇫🇮|🇬🇷|🇭🇺|🇮🇪|🇱🇻|🇱🇹|🇱🇺|🇲🇹|🇵🇹|🇷🇴|🇸🇰|🇸🇮|🇳🇴|🇮🇸)).*$'
       };
       return [
         { name: `${region}故转`, type: "fallback", url: "https://www.google.com/generate_204", interval: 120, lazy: true, timeout: 2500, "max-failed-times": 1, proxies: [`${region}手动`, `${region}自动`], icon: iconMap[region], hidden: true },
@@ -396,7 +412,7 @@ function main(config) {
       type: "select",
       "include-all": true,
       "exclude-filter": excludeInfoFilter,
-      filter: '^(?i)(?!.*(DIRECT|直接连接|香港|九龙|九龍|荃湾|荃灣|🇭🇰|(?<![a-z])HK(?![a-z])|Hong[\\s_-]?Kong|Kowloon|(?<![a-z])(?:HKG|HKT|HKBN|HKIX|HGC|PCCW|CMHK)(?![a-z])|澳门|澳門|🇲🇴|(?<![a-z])(?:MO|MFM)(?![a-z])|Macao|Macau|Taipa|(?<![a-z])CTM(?![a-z])|台湾|台灣|臺灣|台北|新北|桃园|桃園|台中|臺中|台南|臺南|高雄|新竹|🇹🇼|(?<![a-z])(?:TW|TWN|TPE|TSA|KHH|RMQ)(?![a-z])|Taiwan|Taipei|Kaohsiung|Taichung|Taoyuan|Hsinchu|(?<![a-z])(?:HiNet|CHT)(?![a-z])|日本|东京|東京|大阪|京都|横滨|橫濱|札幌|名古屋|福冈|福岡|冲绳|沖繩|🇯🇵|(?<![a-z])(?:JP|JPN)(?![a-z])|Japan|Tokyo|Osaka|Kyoto|Yokohama|Sapporo|Nagoya|Fukuoka|Okinawa|(?<![a-z])(?:TYO|OSA|NRT|HND|KIX|ITM|CTS|FUK|NGO|OKA)(?![a-z])|韩国|韓國|南韩|南韓|首尔|首爾|釜山|仁川|济州|濟州|🇰🇷|(?<![a-z])(?:KR|KOR)(?![a-z])|Korea|Seoul|Busan|Incheon|Jeju|Chuncheon|(?<![a-z])(?:SEL|ICN|GMP|PUS)(?![a-z])|新加坡|狮城|獅城|🇸🇬|(?<![a-z])(?:SG|SGP)(?![a-z])|Singapore|Changi|Jurong|(?<![a-z])(?:SIN|XSP)(?![a-z])|美国|美國|纽约|紐約|洛杉矶|洛杉磯|圣何塞|聖何塞|旧金山|舊金山|西雅图|西雅圖|芝加哥|达拉斯|達拉斯|亚特兰大|亞特蘭大|迈阿密|邁阿密|凤凰城|鳳凰城|硅谷|矽谷|华盛顿|華盛頓|🇺🇸|(?<![a-z])(?:US|USA|NA)(?![a-z])|United\\s?States|America|U\\.S\\.A?\\.?|New\\s?York|Los\\s?Angeles|San\\s?Jose|San\\s?Francisco|Seattle|Chicago|Dallas|Atlanta|Miami|Phoenix|Ashburn|Silicon\\s?Valley|Las\\s?Vegas|Denver|Boston|Houston|Washington|(?<![a-z])(?:NYC|SJC|JFK|EWR|LAX|ORD|ATL|DFW|SFO|MIA|SEA|IAD|DCA|PHX|LAS|DEN|BOS|IAH|SLC)(?![a-z])|欧洲|歐洲|Europe|奥地利(?:共和国)?|Austria|比利时|比利時|Belgium|保加利亚|保加利亞|Bulgaria|克罗地亚|克羅地亞|Croatia|塞浦路斯|Cyprus|捷克|Czech(?:ia)?|丹麦|丹麥|Denmark|爱沙尼亚|愛沙尼亞|Estonia|芬兰|芬蘭|Finland|法国|法國|France|德国|德國|Germany|希腊|希臘|Greece|匈牙利|Hungary|爱尔兰|愛爾蘭|Ireland|意大利|義大利|Italy|拉脱维亚|拉脫維亞|Latvia|立陶宛|Lithuania|卢森堡|盧森堡|Luxembourg|马耳他|馬耳他|Malta|荷兰|荷蘭|Netherlands|波兰|波蘭|Poland|葡萄牙|Portugal|罗马尼亚|羅馬尼亞|Romania|斯洛伐克|Slovakia|斯洛文尼亚|斯洛維尼亞|Slovenia|西班牙|Spain|瑞典|Sweden|英国|英國|United\\s?Kingdom|Britain|England|Scotland|瑞士|Switzerland|挪威|Norway|冰岛|冰島|Iceland|(?<![a-z])(?:EU|EUR|UK|GB|GBR|DE|DEU|FR|FRA|NL|NLD|ES|ESP|CH|CHE|PL|POL|CZ|CZE|DK|DNK|FI|FIN|IE|IRL|PT|PRT|GR|GRC|HU|HUN|RO|ROU|LU|LUX|BG|BGR|HR|HRV|EE|EST|LV|LVA|LT|LTU|SK|SVK|SI|SVN|CY|CYP|AT(?!&)|BE|IT|SE|NO(?!\\.\\s*\\d)|IS|MT|MLT|AUT|BEL|ITA|SWE|NOR|ISL|MLA)(?![a-z])|London|Manchester|Frankfurt|Berlin|Munich|Paris|Amsterdam|Madrid|Barcelona|Rome|Milan|Vienna|Zurich|Geneva|Dublin|Brussels|Warsaw|Prague|Stockholm|Oslo|Helsinki|Copenhagen|Lisbon|Athens|Budapest|Bucharest|伦敦|倫敦|曼彻斯特|法兰克福|法蘭克福|柏林|慕尼黑|巴黎|阿姆斯特丹|马德里|馬德里|巴塞罗那|巴塞隆納|罗马|羅馬|米兰|米蘭|维也纳|維也納|苏黎世|蘇黎世|日内瓦|都柏林|布鲁塞尔|布魯塞爾|华沙|華沙|布拉格|斯德哥尔摩|奥斯陆|奧斯陸|赫尔辛基|哥本哈根|里斯本|雅典|布达佩斯|布加勒斯特|(?<![a-z])(?:LON|LHR|LGW|MAN|CDG|ORY|MUC|BER|AMS|MAD|BCN|FCO|MXP|VIE|ZRH|GVA|DUB|BRU|WAW|PRG|ARN|OSL|HEL|CPH|LIS|ATH|BUD|OTP)(?![a-z])|🇪🇺|🇬🇧|🇩🇪|🇫🇷|🇳🇱|🇪🇸|🇮🇹|🇵🇱|🇸🇪|🇨🇭|🇦🇹|🇧🇪|🇧🇬|🇭🇷|🇨🇾|🇨🇿|🇩🇰|🇪🇪|🇫🇮|🇬🇷|🇭🇺|🇮🇪|🇱🇻|🇱🇹|🇱🇺|🇲🇹|🇵🇹|🇷🇴|🇸🇰|🇸🇮|🇳🇴|🇮🇸)).*$',
+      filter: '^(?i)(?!.*(DIRECT|直接连接|香港|九龙|九龍|荃湾|荃灣|🇭🇰|(?<![a-z])HK(?![a-z])|Hong[\\s_-]?Kong|Kowloon|(?<![a-z])(?:HKG|HKT|HKBN|HKIX|HGC|PCCW|CMHK)(?![a-z])|澳门|澳門|🇲🇴|(?<![a-z])(?:MO|MFM)(?![a-z])|Macao|Macau|Taipa|(?<![a-z])CTM(?![a-z])|台湾|台灣|臺灣|台北|新北|桃园|桃園|台中|臺中|台南|臺南|高雄|新竹|🇹🇼|(?<![a-z])(?:TW|TWN|TPE|TSA|KHH|RMQ)(?![a-z])|Taiwan|Taipei|Kaohsiung|Taichung|Taoyuan|Hsinchu|(?<![a-z])(?:HiNet|CHT)(?![a-z])|日本|东京|東京|大阪|京都|横滨|橫濱|札幌|名古屋|福冈|福岡|冲绳|沖繩|🇯🇵|(?<![a-z])(?:JP|JPN)(?![a-z])|Japan|Tokyo|Osaka|Kyoto|Yokohama|Sapporo|Nagoya|Fukuoka|Okinawa|(?<![a-z])(?:TYO|OSA|NRT|HND|KIX|ITM|CTS|FUK|NGO|OKA)(?![a-z])|韩国|韓國|南韩|南韓|首尔|首爾|釜山|仁川|济州|濟州|🇰🇷|(?<![a-z])(?:KR|KOR)(?![a-z])|Korea|Seoul|Busan|Incheon|Jeju|Chuncheon|(?<![a-z])(?:SEL|ICN|GMP|PUS)(?![a-z])|新加坡|狮城|獅城|🇸🇬|(?<![a-z])(?:SG|SGP)(?![a-z])|Singapore|Changi|Jurong|(?<![a-z])(?:SIN|XSP)(?![a-z])|美国|美國|纽约|紐約|洛杉矶|洛杉磯|圣何塞|聖何塞|旧金山|舊金山|西雅图|西雅圖|芝加哥|达拉斯|達拉斯|亚特兰大|亞特蘭大|迈阿密|邁阿密|凤凰城|鳳凰城|硅谷|矽谷|华盛顿|華盛頓|🇺🇸|(?<![a-z])(?:US|USA|NA)(?![a-z])|United\\s?States|America|U\\.S\\.A?\\.?|New\\s?York|Los\\s?Angeles|San\\s?Jose|San\\s?Francisco|Seattle|Chicago|Dallas|Atlanta|Miami|Phoenix|Ashburn|Silicon\\s?Valley|Las\\s?Vegas|Denver|Boston|Houston|Washington|(?<![a-z])(?:NYC|SJC|JFK|EWR|LAX|ORD|ATL|DFW|SFO|MIA|SEA|IAD|DCA|PHX|LAS|DEN|BOS|IAH|SLC)(?![a-z])|欧洲|歐洲|Europe|奥地利(?:共和国)?|Austria|比利时|比利時|Belgium|保加利亚|保加利亞|Bulgaria|克罗地亚|克羅地亞|Croatia|塞浦路斯|Cyprus|捷克|Czech(?:ia)?|丹麦|丹麥|Denmark|爱沙尼亚|愛沙尼亞|Estonia|芬兰|芬蘭|Finland|法国|法國|France|德国|德國|Germany|希腊|希臘|Greece|匈牙利|Hungary|爱尔兰|愛爾蘭|Ireland|意大利|義大利|Italy|拉脱维亚|拉脫維亞|Latvia|立陶宛|Lithuania|卢森堡|盧森堡|Luxembourg|马耳他|馬耳他|Malta|荷兰|荷蘭|Netherlands|波兰|波蘭|Poland|葡萄牙|Portugal|罗马尼亚|羅馬尼亞|Romania|斯洛伐克|Slovakia|斯洛文尼亚|斯洛維尼亞|Slovenia|西班牙|Spain|瑞典|Sweden|英国|英國|United\\s?Kingdom|Britain|England|Scotland|瑞士|Switzerland|挪威|Norway|冰岛|冰島|Iceland|(?<![a-z])(?:EU|EUR|UK|(?<!\\d)(?<!\\d\\s)GB|GBR|DE|DEU|FR|FRA|NL|NLD|ES|ESP|CH|CHE|PL|POL|CZ|CZE|DK|DNK|FI|FIN|IE|IRL|PT|PRT|GR|GRC|HU|HUN|RO|ROU|LU|LUX|BG|BGR|HR|HRV|EE|EST|LV|LVA|LT|LTU|SK|SVK|SI|SVN|CY|CYP|AT(?!&)|BE|IT|SE|(?!(?-i:No)\\s*\\d)NO(?!\\.\\s*\\d)|IS|MT|MLT|AUT|BEL|ITA|SWE|NOR|ISL|MLA)(?![a-z])|London|Manchester|Frankfurt|Berlin|Munich|Paris|Amsterdam|Madrid|Barcelona|Rome|Milan|Vienna|Zurich|Geneva|Dublin|Brussels|Warsaw|Prague|Stockholm|Oslo|Helsinki|Copenhagen|Lisbon|Athens|Budapest|Bucharest|伦敦|倫敦|曼彻斯特|法兰克福|法蘭克福|柏林|慕尼黑|巴黎|阿姆斯特丹|马德里|馬德里|巴塞罗那|巴塞隆納|罗马|羅馬|米兰|米蘭|维也纳|維也納|苏黎世|蘇黎世|日内瓦|都柏林|布鲁塞尔|布魯塞爾|华沙|華沙|布拉格|斯德哥尔摩|奥斯陆|奧斯陸|赫尔辛基|哥本哈根|里斯本|雅典|布达佩斯|布加勒斯特|(?<![a-z])(?:LON|LHR|LGW|MAN|CDG|ORY|MUC|BER|AMS|MAD|BCN|FCO|MXP|VIE|ZRH|GVA|DUB|BRU|WAW|PRG|ARN|OSL|HEL|CPH|LIS|ATH|BUD|OTP)(?![a-z])|🇪🇺|🇬🇧|🇩🇪|🇫🇷|🇳🇱|🇪🇸|🇮🇹|🇵🇱|🇸🇪|🇨🇭|🇦🇹|🇧🇪|🇧🇬|🇭🇷|🇨🇾|🇨🇿|🇩🇰|🇪🇪|🇫🇮|🇬🇷|🇭🇺|🇮🇪|🇱🇻|🇱🇹|🇱🇺|🇲🇹|🇵🇹|🇷🇴|🇸🇰|🇸🇮|🇳🇴|🇮🇸)).*$',
       icon: "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Global.png"
     }
   ];

@@ -278,11 +278,11 @@ def normalized_groups(config: dict[str, Any]) -> list[dict[str, Any]]:
 
 def validate_region_filters(config: dict[str, Any]) -> None:
     samples = {
-        "HK": ["HK01", "hk_02", "Hong Kong", "HKBN01", "PCCW01"],
-        "JP": ["JP03"], "US": ["US02", "美国 01 | AT&T 家宽"], "MO": ["MO01"],
+        "HK": ["HK01", "hk_02", "Hong Kong", "HKBN01", "PCCW01", "HK 01 | 100GB", "HK 01 | No1"],
+        "JP": ["JP03", "JP 01 | 50 GB"], "US": ["US02", "US 01 | No 1", "美国 01 | AT&T 家宽"], "MO": ["MO01"],
         "TW": ["TW01", "HiNet01"], "KR": ["KR01"], "SG": ["SG01"],
-        "EU": ["NO", "SE", "IT", "AT", "BE", "IS", "MT", "MLT", "DE01", "UK_02"],
-        "OT": ["Hongqi", "MUSIC", "No.01", "No. 01", "SHK01"],
+        "EU": ["GB", "GB01", "GBR", "NO1", "NO 1", "no01", "NO", "SE", "IT", "AT", "BE", "IS", "MT", "MLT", "DE01", "UK_02"],
+        "OT": ["Hongqi", "MUSIC", "No.01", "No. 01", "No1", "100GB", "SHK01"],
     }
     # Python 要求全局大小写标记位于开头，Mihomo 模板将它放在 ^ 后。
     filters = {
@@ -580,15 +580,31 @@ def validate_pair(stem: str) -> None:
             ROOT / f"{stem}.js",
             {
                 "proxy-providers": {"subscription": provider},
-                "hosts": {"edge.node.example": "10.0.0.8"},
+                "hosts": {
+                    "edge.node.example": "10.0.0.8",
+                    "sub.second.node.example": "alias.example",
+                    "alias.example": "10.0.0.9",
+                    "unrelated.example": "10.0.0.10",
+                },
                 "dns": {
                     "nameserver-policy": {"+.node.example": ["10.0.0.53"]},
-                    "proxy-server-nameserver-policy": {"edge.node.example": ["10.0.0.54"]},
+                    "proxy-server-nameserver-policy": {"edge.node.example": ["10.0.0.54"], "+.second.node.example": ["10.0.0.55"]},
                 },
             },
         )
         if rendered["hosts"].get("edge.node.example") != "10.0.0.8":
             raise AssertionError(f"{stem}: {provider_type} provider lost its node hosts mapping")
+        if "unrelated.example" in rendered["hosts"]:
+            raise AssertionError(f"{stem}: {provider_type} retained unrelated hosts")
+        if provider_type != "inline":
+            if rendered["hosts"].get("sub.second.node.example") != "alias.example" or rendered["hosts"].get("alias.example") != "10.0.0.9":
+                raise AssertionError(f"{stem}: {provider_type} lost wildcard node alias chain")
+            unknown = load_js(ROOT / f"{stem}.js", {
+                "proxy-providers": {"subscription": provider},
+                "hosts": {"unknown.example": "10.0.0.11"},
+            })
+            if unknown["hosts"].get("unknown.example") != "10.0.0.11":
+                raise AssertionError(f"{stem}: {provider_type} lost hosts without DNS hints")
         policy = rendered["dns"].get("proxy-server-nameserver-policy", {})
         if policy.get("+.node.example") != ["10.0.0.53"] or policy.get("edge.node.example") != ["10.0.0.54"]:
             raise AssertionError(f"{stem}: {provider_type} provider lost its node DNS policy")
