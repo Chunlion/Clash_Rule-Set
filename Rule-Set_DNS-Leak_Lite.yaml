@@ -1,4 +1,4 @@
-# 名称： Chunlion_Rule-Set_DNS-Leak_Lite
+# 名称： Rule-Set_DNS-Leak_Lite
 # 项目地址：https://github.com/Chunlion/Clash_Rule-Set
 # 说明： ①本文件适用于Mihomo核心的工具使用； ②使用前需补充完整 “订阅链接” 与 “机场名”;  ③订阅链接和机场名请勿随意泄露，以免造成不必要的麻烦； 
 # 原作者频道：https://t.me/Seven1gogogo，项目地址：https://github.com/Seven1echo/Yaml，此分流文件大幅度精简规则仅保留必要分流，并且做了防止DNS泄露的配置，欢迎参考修改。

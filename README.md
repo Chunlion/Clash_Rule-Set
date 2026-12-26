@@ -44,10 +44,10 @@
 
 | 文件 | 类型 | 说明 |
 | :-- | :-- | :-- |
-| `Chunlion_Rule-Set_DNS-Leak.yaml` | 完整 YAML | 完整分流、规则源、DNS、TUN 与面板配置 |
-| `Chunlion_Rule-Set_DNS-Leak.js` | 完整 JS | 为已有订阅注入完整策略与规则 |
-| `Chunlion_Rule-Set_DNS-Leak_Lite.yaml` | Lite YAML | 保留核心 DNS、防泄露和常用服务分流 |
-| `Chunlion_Rule-Set_DNS-Leak_Lite.js` | Lite JS | 轻量覆写，适合节点较多或低资源设备 |
+| `Rule-Set_DNS-Leak.yaml` | 完整 YAML | 完整分流、规则源、DNS、TUN 与面板配置 |
+| `Rule-Set_DNS-Leak.js` | 完整 JS | 为已有订阅注入完整策略与规则 |
+| `Rule-Set_DNS-Leak_Lite.yaml` | Lite YAML | 保留核心 DNS、防泄露和常用服务分流 |
+| `Rule-Set_DNS-Leak_Lite.js` | Lite JS | 轻量覆写，适合节点较多或低资源设备 |
 | `rules/*.yaml` | 规则源 | 唯一可编辑的规则定义，支持 `domain_set` / `domain_suffix_set` / `domain_keyword_set` / `domain_regex_set` / `ip_cidr_set` |
 | `rules/*.mrs` | 规则产物 | 由同名 YAML 编译生成，供 Mihomo 引用 |
 | `rules/*-keyword-mihomo.yaml` | 关键字规则产物 | `domain_keyword_set` 的编译结果；`DOMAIN-KEYWORD` 无法编入 MRS，由配置以 `behavior: classical, format: yaml` 引用 |
@@ -67,8 +67,8 @@
 
 | 类型 | 完整版 | Lite 版 |
 | :-- | :--: | :--: |
-| YAML 配置 | [打开 Raw 链接](https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Chunlion_Rule-Set_DNS-Leak.yaml) | [打开 Raw 链接](https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Chunlion_Rule-Set_DNS-Leak_Lite.yaml) |
-| JS 覆写 | [打开 Raw 链接](https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Chunlion_Rule-Set_DNS-Leak.js) | [打开 Raw 链接](https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Chunlion_Rule-Set_DNS-Leak_Lite.js) |
+| YAML 配置 | [打开 Raw 链接](https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak.yaml) | [打开 Raw 链接](https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak_Lite.yaml) |
+| JS 覆写 | [打开 Raw 链接](https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak.js) | [打开 Raw 链接](https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak_Lite.js) |
 
 <details>
 <summary><strong>📋 展开复制四个 Raw URL</strong></summary>
@@ -76,25 +76,25 @@
 **完整 YAML**
 
 ```text
-https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Chunlion_Rule-Set_DNS-Leak.yaml
+https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak.yaml
 ```
 
 **Lite YAML**
 
 ```text
-https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Chunlion_Rule-Set_DNS-Leak_Lite.yaml
+https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak_Lite.yaml
 ```
 
 **完整 JS**
 
 ```text
-https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Chunlion_Rule-Set_DNS-Leak.js
+https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak.js
 ```
 
 **Lite JS**
 
 ```text
-https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Chunlion_Rule-Set_DNS-Leak_Lite.js
+https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak_Lite.js
 ```
 
 </details>

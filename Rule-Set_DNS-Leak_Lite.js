@@ -1,5 +1,5 @@
 /**
- * 名称： Chunlion_Rule-Set_DNS-Leak_Lite 覆写脚本
+ * 名称： Rule-Set_DNS-Leak_Lite 覆写脚本
  * 说明： 基于 Lite 版 YAML 配置文件生成的 JS 脚本，用于 Clash Verge 等客户端的 Merge 覆写。
  */
 
