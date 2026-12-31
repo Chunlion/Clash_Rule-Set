@@ -107,6 +107,12 @@ https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak
 - 规则源统一由 `scripts/build_rules.py` 管理，使用 `python scripts/build_rules.py --all` 编译 `rules/*.mrs` 及 Mihomo 古典规则产物。
 - 两份 JS 顶部的 `MIRROR_PREFIX` 默认为空。冷启动直连 GitHub 困难时，可填入镜像前缀，脚本会为匹配的 GitHub URL 加上该前缀；留空时保持原行为。
 
+### 从 YAML 更新 JS
+
+修改完整版或 Lite 版 YAML 后，运行 `python scripts/sync_js.py` 更新同名 JS。脚本只替换 `BEGIN GENERATED` 与 `END GENERATED` 之间的数据，保留区块外的 `MIRROR_PREFIX` 和 `main(config)`。
+
+运行 `python scripts/sync_js.py --check` 可检查生成内容和 Node.js 语法，文件不会被改写。GitHub Actions 也会执行这项检查。
+
 ### 其他 Mihomo 客户端
 
 1. **Clash Verge Rev**：新建 `Script`，粘贴 JS 或使用远程脚本链接。
