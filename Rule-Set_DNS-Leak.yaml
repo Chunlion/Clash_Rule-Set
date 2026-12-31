@@ -6,7 +6,7 @@
 
 # ※※※※※※※※※※※※※※※ 锚点区域 ※※※※※※※※※※※※※※※
 # ① 订阅锚点
-Anchor_PR: &Anchor_PR {type: http, interval: 86400, proxy: DIRECT, health-check: {enable: true, url: 'https://www.google.com/generate_204', interval: 300, expected-status: 204}, filter: "^(?i)(?!.*(群|返利|邀请|客服|工单|官网|网站|网址|邮箱|订阅|套餐|流量|到期|过期|剩余|重置|通知|更新|作者|频道|获取|下次|版本|官址|已用|联系|贩卖|倒卖|地址|说明|教程|关注|加入|https?://|expire|traffic|reset|subscription|remaining|used|total|email|panel|channel|author)).*$"}
+Anchor_PR: &Anchor_PR {type: http, interval: 86400, proxy: DIRECT, health-check: {enable: true, url: 'https://www.google.com/generate_204', interval: 600, lazy: true, expected-status: 204}, filter: "^(?i)(?!.*(群|返利|邀请|客服|工单|官网|网站|网址|邮箱|订阅|套餐|流量|到期|过期|剩余|重置|通知|更新|作者|频道|获取|下次|版本|官址|已用|联系|贩卖|倒卖|地址|说明|教程|关注|加入|https?://|expire|traffic|reset|subscription|remaining|used|total|email|panel|channel|author)).*$"}
 # ② 出站锚点
 Anchor_OB: &Anchor_OB {type: select, default-selected: 一键代理, proxies: [一键代理, 全局均衡, 家宽节点, 香港手动, 日本手动, 澳门手动, 台湾手动, 韩国手动, 新加坡手动, 美国手动, 欧洲手动, 香港自动, 日本自动, 澳门自动, 台湾自动, 韩国自动, 新加坡自动, 美国自动, 欧洲自动, 香港故转, 日本故转, 澳门故转, 台湾故转, 韩国故转, 新加坡故转, 美国故转, 欧洲故转, 其他手动]}
 Anchor_SP: &Anchor_SP {type: select, default-selected: 一键代理, proxies: [一键代理, 全局均衡, 家宽节点, 香港手动, 日本手动, 澳门手动, 台湾手动, 韩国手动, 新加坡手动, 美国手动, 欧洲手动, 香港自动, 日本自动, 澳门自动, 台湾自动, 韩国自动, 新加坡自动, 美国自动, 欧洲自动, 香港故转, 日本故转, 澳门故转, 台湾故转, 韩国故转, 新加坡故转, 美国故转, 欧洲故转, 其他手动, DIRECT]}
@@ -14,9 +14,9 @@ Anchor_AI: &Anchor_AI {type: select, default-selected: 家宽节点, proxies: [�
 Anchor_UK: &Anchor_UK {type: select, default-selected: 欧洲手动, proxies: [欧洲手动, 美国手动, 一键代理, 其他手动]}
 # ③ 策略锚点
 Anchor_HS: &Anchor_HS {type: select, empty-fallback: REJECT, include-all: true, exclude-type: direct}
-Anchor_FB: &Anchor_FB {type: fallback, empty-fallback: REJECT, expected-status: 204, url: 'https://www.google.com/generate_204', interval: 120, lazy: true, timeout: 2500, max-failed-times: 1, hidden: true}
-Anchor_UT: &Anchor_UT {type: url-test, empty-fallback: REJECT, expected-status: 204, url: 'https://www.google.com/generate_204', interval: 300, lazy: true, tolerance: 30, timeout: 2500, max-failed-times: 3, hidden: true, include-all: true, exclude-type: direct}
-Anchor_LB: &Anchor_LB {type: load-balance, strategy: sticky-sessions, empty-fallback: REJECT, expected-status: 204, url: 'https://www.google.com/generate_204', interval: 300, lazy: true, timeout: 2500, max-failed-times: 3, hidden: true, include-all: true, exclude-type: direct}
+Anchor_FB: &Anchor_FB {type: fallback, empty-fallback: REJECT, expected-status: 204, url: 'https://www.google.com/generate_204', interval: 30, lazy: true, timeout: 2000, max-failed-times: 1, hidden: true}
+Anchor_UT: &Anchor_UT {type: url-test, empty-fallback: REJECT, expected-status: 204, url: 'https://www.google.com/generate_204', interval: 120, lazy: true, tolerance: 30, timeout: 2000, max-failed-times: 1, hidden: true, include-all: true, exclude-type: direct}
+Anchor_LB: &Anchor_LB {type: load-balance, strategy: sticky-sessions, empty-fallback: REJECT, expected-status: 204, url: 'https://www.google.com/generate_204', interval: 180, lazy: true, timeout: 2000, max-failed-times: 2, hidden: true, include-all: true, exclude-type: direct}
 # ④ 规则锚点
 Anchor_DN: &Anchor_DN {type: http, interval: 86400, size-limit: 8388608, proxy: 一键代理, behavior: domain, format: mrs}
 Anchor_IP: &Anchor_IP {type: http, interval: 86400, size-limit: 8388608, proxy: 一键代理, behavior: ipcidr, format: mrs}
@@ -114,6 +114,13 @@ sniffer:
     - "dlg.io.mi.com"                                                   # 跳过嗅探  小米设备通信
     - "+.oray.com"                                                      # 跳过嗅探  花生壳服务，避免远程访问异常
     - "+.sunlogin.net"                                                  # 跳过嗅探  向日葵远程控制，避免远控连接异常
+    - "+.sunlogin.com"                                                  # 跳过嗅探  向日葵远程控制
+    - "+.todesk.com"                                                    # 跳过嗅探  ToDesk 远程控制
+    - "+.uuyc.163.com"                                                  # 跳过嗅探  网易 UU 远程
+    - "+.raylink.live"                                                  # 跳过嗅探  RayLink 远程控制
+    - "+.asklink.com"                                                   # 跳过嗅探  连连控远程控制
+    - "+.os-os.com"                                                     # 跳过嗅探  无界趣连远程控制
+    - "+.ts.net"                                                        # 跳过嗅探  Tailscale MagicDNS
 
   skip-dst-address:
     - 127.0.0.0/8                                                       # 跳过目标  本机回环
@@ -169,9 +176,9 @@ dns:
   direct-nameserver-follow-policy: true                                 # 策略跟随  直连解析时遵循 nameserver-policy
 
   nameserver-policy:
-    "+.3gppnetwork.org": ["https://1.1.1.1/dns-query#VoWiFi", "https://dns.google/dns-query#VoWiFi"]  # 策略解析  VoWiFi ePDG 域名经 VoWiFi 节点解析真实 IP
-    "rule-set:vowifi": ["https://1.1.1.1/dns-query#VoWiFi", "https://dns.google/dns-query#VoWiFi"]    # 策略解析  VoWiFi 规则集域名经 VoWiFi 节点解析真实 IP
-    "rule-set:vowifi_keyword": ["https://1.1.1.1/dns-query#VoWiFi", "https://dns.google/dns-query#VoWiFi"]    # 策略解析  ePDG 网关
+    "+.3gppnetwork.org": ["https://1.1.1.1/dns-query#VoWiFi", "https://8.8.8.8/dns-query#VoWiFi"]  # 策略解析  VoWiFi ePDG 域名经 VoWiFi 节点纯 IP DoH 解析真实 IP
+    "rule-set:vowifi": ["https://1.1.1.1/dns-query#VoWiFi", "https://8.8.8.8/dns-query#VoWiFi"]    # 策略解析  VoWiFi 规则集域名经 VoWiFi 节点纯 IP DoH 解析真实 IP
+    "rule-set:vowifi_keyword": ["https://1.1.1.1/dns-query#VoWiFi", "https://8.8.8.8/dns-query#VoWiFi"]    # 策略解析  ePDG 网关
     "rule-set:add_direct_domain": [223.5.5.5, 119.29.29.29]             # 策略解析  自定义直连域名使用国内 DNS
     "rule-set:cn_domain": [223.5.5.5, 119.29.29.29]                     # 策略解析  国内域名使用国内 DNS
     "rule-set:private_domain": [223.5.5.5, 119.29.29.29]                # 策略解析  私有域名使用国内 DNS
@@ -179,8 +186,8 @@ dns:
     "fcm.googleapis.com,fcm-xmpp.googleapis.com,iid.googleapis.com,firebaseinstallations.googleapis.com,device-provisioning.googleapis.com,android.apis.google.com,lh3.googleusercontent.com": ["https://1.1.1.1/dns-query#Google", "https://1.0.0.1/dns-query#Google"]  # 策略解析  FCM 服务、设备预配与扩展图标域名经 Google 代理纯 IP DoH 解析真实 IP
 
   nameserver:
-    - https://dns.alidns.com/dns-query                                  # 默认解析  阿里 DoH，普通域名默认解析
-    - https://doh.pub/dns-query                                         # 默认解析  腾讯 DoH，普通域名备用解析
+    - https://1.1.1.1/dns-query#一键代理                                # 默认解析  境外及未命中国内策略的域名经代理纯 IP DoH 解析，避免泄露与污染
+    - https://8.8.8.8/dns-query#一键代理                                # 默认解析  Google 纯 IP DoH，作为代理默认解析备用
 
   # 本配置不启用 fallback / fallback-filter；Fake-IP 代理连接通常由代理侧解析。
   # respect-rules 控制 DNS 连接路由，不替代 fallback 的解析回退功能。
@@ -260,11 +267,13 @@ proxy-groups:
 
 # ※※※※※※※※※※※※※※※ 规则匹配 ※※※※※※※※※※※※※※※
 rules:
-  - AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn_domain),(RULE-SET,private_domain),(RULE-SET,private_ip),(RULE-SET,cn_ip)))))),REJECT      # 仅屏蔽境外 UDP 443；国内和私网继续按后续规则分流
+  - AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn_domain),(RULE-SET,private_domain),(RULE-SET,private_ip,no-resolve),(RULE-SET,cn_ip,no-resolve)))))),REJECT      # 仅屏蔽境外 UDP 443；国内和私网继续按后续规则分流
    # 服务分流
   - RULE-SET,ads_domain,REJECT                                          # 屏蔽广告
   - RULE-SET,private_domain,DIRECT                                      # Private
   - RULE-SET,private_ip,DIRECT,no-resolve                               # Private
+  - RULE-SET,add_emby,Emby                                              # Emby 补充
+  - RULE-SET,add_direct_domain,DIRECT                                   # 直连域名
   - DOMAIN-SUFFIX,3gppnetwork.org,VoWiFi                               # VoWiFi ePDG
   - AND,((NETWORK,UDP),(DST-PORT,500)),VoWiFi                           # VoWiFi IKE
   - AND,((NETWORK,UDP),(DST-PORT,4500)),VoWiFi                          # VoWiFi IPsec NAT-T
@@ -282,9 +291,7 @@ rules:
   - RULE-SET,github_domain,GitHub                                       # GitHub
   - RULE-SET,youtube_domain,Streaming                                   # YouTube
   - RULE-SET,instagram_domain,Streaming                                 # Instagram
-  - RULE-SET,instagram_keyword,Streaming                                # Instagram Keyword
   - RULE-SET,twitch_domain,Streaming                                    # Twitch
-  - RULE-SET,twitch_keyword,Streaming                                   # Twitch Keyword
   - RULE-SET,twitch_ip,Streaming,no-resolve                             # Twitch IP
   - RULE-SET,google_domain,Google                                       # Google
   - RULE-SET,games_cn_domain,DIRECT                                     # 国内游戏
@@ -297,7 +304,6 @@ rules:
   - RULE-SET,line_domain,Telegram                                       # LINE
   - RULE-SET,line_ip,Telegram,no-resolve                                # LINE IP
   - RULE-SET,whatsapp_domain,Telegram                                   # WhatsApp
-  - RULE-SET,whatsapp_keyword,Telegram                                  # WhatsApp Keyword
   - RULE-SET,whatsapp_ip,Telegram,no-resolve                            # WhatsApp IP
   - RULE-SET,douyin_domain,DIRECT                                       # 抖音直连
   - RULE-SET,tiktok_domain,TikTok                                       # TikTok
@@ -311,8 +317,6 @@ rules:
   - RULE-SET,finance_domain,PayPal                                      # 金融平台
   - RULE-SET,finance_custom_domain,PayPal
   - RULE-SET,uk_banks_domain,PayPal                                     # 英国银行
-  - RULE-SET,add_emby,Emby                                              # Emby 补充
-  - RULE-SET,add_direct_domain,DIRECT                                   # 直连域名
   - RULE-SET,emby_ip,Emby,no-resolve                                    # Emby IP
   - RULE-SET,google_ip,Google,no-resolve                                # Google
   - RULE-SET,telegram_ip,Telegram,no-resolve                            # Telegram
@@ -339,9 +343,7 @@ rule-providers:
   github_domain: { <<: *Anchor_DN, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/github.mrs"}
   youtube_domain: { <<: *Anchor_DN, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/youtube.mrs"}
   instagram_domain: { <<: *Anchor_DN, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/instagram_domain.mrs"}
-  instagram_keyword: {type: http, interval: 86400, size-limit: 8388608, proxy: 一键代理, behavior: classical, format: yaml, url: 'https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/instagram_domain-keyword-mihomo.yaml'}
   twitch_domain: { <<: *Anchor_DN, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/twitch_domain.mrs"}
-  twitch_keyword: {type: http, interval: 86400, size-limit: 8388608, proxy: 一键代理, behavior: classical, format: yaml, url: 'https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/twitch_domain-keyword-mihomo.yaml'}
   twitch_ip: { <<: *Anchor_IP, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/twitch_ip.mrs"}
   google_domain: { <<: *Anchor_DN, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/google.mrs"}
   google_fcm: { <<: *Anchor_DN, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/googlefcm.mrs"}
@@ -358,7 +360,6 @@ rule-providers:
   line_domain: { <<: *Anchor_DN, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/line_domain.mrs"}
   line_ip: { <<: *Anchor_IP, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/line_ip.mrs"}
   whatsapp_domain: { <<: *Anchor_DN, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/whatsapp_domain.mrs"}
-  whatsapp_keyword: {type: http, interval: 86400, size-limit: 8388608, proxy: 一键代理, behavior: classical, format: yaml, url: 'https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/whatsapp_domain-keyword-mihomo.yaml'}
   whatsapp_ip: { <<: *Anchor_IP, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/whatsapp_ip.mrs"}
   douyin_domain: { <<: *Anchor_DN, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/douyin.mrs"}
   tiktok_domain: { <<: *Anchor_DN, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/tiktok.mrs"}

@@ -23,7 +23,7 @@ PAIRS = (
     "Rule-Set_DNS-Leak_Lite",
 )
 BUILTIN_TARGETS = {"DIRECT", "REJECT", "REJECT-DROP", "PASS"}
-QUIC_BLOCK_RULE = "AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn_domain),(RULE-SET,private_domain),(RULE-SET,private_ip),(RULE-SET,cn_ip)))))),REJECT"
+QUIC_BLOCK_RULE = "AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn_domain),(RULE-SET,private_domain),(RULE-SET,private_ip,no-resolve),(RULE-SET,cn_ip,no-resolve)))))),REJECT"
 RULE_PROVIDER_SIZE_LIMIT = 8 * 1024 * 1024
 # behavior 与 format 必须配对：domain/ipcidr 走 MRS 二进制集，classical 走 YAML 文本集
 # （如 rules/<名称>-keyword-mihomo.yaml，DOMAIN-KEYWORD 等无法编译为 MRS 的条目）。
@@ -514,17 +514,34 @@ def validate_pair(stem: str) -> None:
         if group["type"] == "fallback":
             if group.get("empty-fallback") != "REJECT" or group.get("expected-status") != 204:
                 raise AssertionError(f"{stem}: fallback groups must reject empty members and require HTTP 204")
-            if group.get("interval") != 120 or group.get("max-failed-times") != 1 or group.get("lazy") is not True:
+            if (
+                group.get("interval") != 30
+                or group.get("timeout") != 2000
+                or group.get("max-failed-times") != 1
+                or group.get("lazy") is not True
+            ):
                 raise AssertionError(f"{stem}: fallback health-check settings mismatch")
         elif group["type"] == "url-test":
             if group.get("empty-fallback") != "REJECT" or group.get("expected-status") != 204:
                 raise AssertionError(f"{stem}: url-test groups must reject empty members and require HTTP 204")
-            if group.get("tolerance") != 30 or group.get("lazy") is not True:
-                raise AssertionError(f"{stem}: url-test tolerance/lazy mismatch")
+            if (
+                group.get("interval") != 120
+                or group.get("timeout") != 2000
+                or group.get("max-failed-times") != 1
+                or group.get("tolerance") != 30
+                or group.get("lazy") is not True
+            ):
+                raise AssertionError(f"{stem}: url-test settings mismatch")
         elif group["type"] == "load-balance":
             if group.get("empty-fallback") != "REJECT" or group.get("expected-status") != 204:
                 raise AssertionError(f"{stem}: load-balance groups must reject empty members and require HTTP 204")
-            if group.get("strategy") != "sticky-sessions" or group.get("lazy") is not True:
+            if (
+                group.get("interval") != 180
+                or group.get("timeout") != 2000
+                or group.get("max-failed-times") != 2
+                or group.get("strategy") != "sticky-sessions"
+                or group.get("lazy") is not True
+            ):
                 raise AssertionError(f"{stem}: load-balance groups must use lazy sticky sessions")
         elif group["type"] == "select" and group.get("include-all") and group.get("empty-fallback") != "REJECT":
             raise AssertionError(f"{stem}: dynamic select groups must reject empty members")
@@ -653,6 +670,8 @@ def validate_pair(stem: str) -> None:
         raise AssertionError(f"{stem}: domestic exceptions must precede service rules")
     if rules.index("RULE-SET,ai_custom_regex,AI Services") >= rules.index("RULE-SET,google_domain,Google"):
         raise AssertionError(f"{stem}: Vertex AI must precede Google")
+    if rules.index("RULE-SET,add_direct_domain,DIRECT") >= rules.index("RULE-SET,google_domain,Google"):
+        raise AssertionError(f"{stem}: add_direct_domain must precede overseas service rules")
 
     cn_index = rules.index("RULE-SET,games_cn_domain,DIRECT")
     games_index = yaml_config["rules"].index("RULE-SET,games_domain,Games")
@@ -765,7 +784,10 @@ def check_public_boundary() -> None:
             raise AssertionError(f"private file {path!r} must not be tracked")
         if path in SECRET_SCAN_EXEMPT:
             continue
-        content = (ROOT / path).read_bytes()
+        file_path = ROOT / path
+        if not file_path.is_file():
+            continue
+        content = file_path.read_bytes()
         for marker in SECRET_MARKERS:
             if marker in content:
                 raise AssertionError(

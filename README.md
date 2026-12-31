@@ -131,8 +131,8 @@ https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak
 | TCP Keep Alive | 600 / 60 秒 | 空闲 600 秒，间隔 60 秒探测 |
 | 控制面板     | Zashboard     | external-ui-url 已预置     |
 | NTP          | 30 分钟       | 内核校时，默认不写系统时间 |
-| Fallback 检测 | 120 秒 / 1 次（lazy） | 按需探测，最快切换不可用节点 |
-| URL-Test 容差 | 30 ms         | 新节点至少快 30 ms 才切换  |
+| Fallback 检测 | 30 秒 / 1 次（lazy） | 按需探测，2000ms 超时，最快切换不可用节点 |
+| URL-Test 检测 | 120 秒 / 容差 30 ms / 1 次（lazy） | 失败即重测，新节点至少快 30 ms 才切换 |
 | 测速状态     | HTTP 204      | 仅 204 响应视为可用节点    |
 | 空节点回退   | REJECT        | 动态节点组为空时自动拒绝   |
 | 规则源更新   | 一键代理      | 远程规则集通过代理下载     |
@@ -259,6 +259,7 @@ https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak
 - `default-nameserver：223.5.5.5、119.29.29.29`
 - `proxy-server-nameserver：https://dns.alidns.com/dns-query、https://doh.pub/dns-query`
 - `direct-nameserver：223.5.5.5、119.29.29.29`
+- `nameserver：https://1.1.1.1/dns-query#一键代理、https://8.8.8.8/dns-query#一键代理`（纯 IP DoH 走代理，国内与私网由 `nameserver-policy` 定向到国内 DNS）
 - `use-hosts` 与 `use-system-hosts` 均开启，配置内映射和系统 hosts 同时生效。
 
 ### 4️⃣ nameserver-policy 精细化
@@ -349,7 +350,7 @@ Fake-IP 过滤已收敛为**单一真源**：四份公开模板的 `fake-ip-filt
    - 所有 `include-all` 动态组排除 `direct` 出站，避免全局测速误选直连；订阅信息节点过滤补充获取、版本、官址、已用、联系、说明、教程、关注等常见标签。
 9. 规则集构建修复与关键字拆分
    - 修复构建脚本对 `behavior: domain` 文本格式的误用：此前产出的 5 个 MRS（VoWiFi / Instagram / LINE / Twitch / WhatsApp）整集静默失效，域名规则从未命中；现已重建并经运行判决确认恢复。
-   - `domain_keyword_set` 与 `domain_regex_set` 分别输出为独立的 `*-keyword-mihomo.yaml` / `*-regex-mihomo.yaml`（classical YAML provider），不混入 domain 载荷，覆盖 VoWiFi 漫游 ePDG（`epdg.`）、AI 正则以及 Instagram / Twitch / WhatsApp 关键字匹配。
+   - `domain_keyword_set` 与 `domain_regex_set` 分别输出为独立的 `*-keyword-mihomo.yaml` / `*-regex-mihomo.yaml`（classical YAML provider），不混入 domain 载荷，仅保留无法穷举的 VoWiFi 漫游 ePDG（`epdg.`）关键字与 AI 正则；Instagram / Twitch / WhatsApp 改由各自域名后缀集精确匹配，减少宽泛关键字误杀。
 
 </details>
 

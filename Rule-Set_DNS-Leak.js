@@ -252,7 +252,14 @@ function main(config) {
       'Mijia Cloud',
       'dlg.io.mi.com',
       '+.oray.com',
-      '+.sunlogin.net'
+      '+.sunlogin.net',
+      '+.sunlogin.com',
+      '+.todesk.com',
+      '+.uuyc.163.com',
+      '+.raylink.live',
+      '+.asklink.com',
+      '+.os-os.com',
+      '+.ts.net'
     ],
     'skip-dst-address': [
       '127.0.0.0/8',
@@ -309,9 +316,9 @@ function main(config) {
     'direct-nameserver': ['223.5.5.5', '119.29.29.29'],
     'direct-nameserver-follow-policy': true,
     'nameserver-policy': {
-      '+.3gppnetwork.org': ['https://1.1.1.1/dns-query#VoWiFi', 'https://dns.google/dns-query#VoWiFi'],
-      'rule-set:vowifi': ['https://1.1.1.1/dns-query#VoWiFi', 'https://dns.google/dns-query#VoWiFi'],
-      'rule-set:vowifi_keyword': ['https://1.1.1.1/dns-query#VoWiFi', 'https://dns.google/dns-query#VoWiFi'],
+      '+.3gppnetwork.org': ['https://1.1.1.1/dns-query#VoWiFi', 'https://8.8.8.8/dns-query#VoWiFi'],
+      'rule-set:vowifi': ['https://1.1.1.1/dns-query#VoWiFi', 'https://8.8.8.8/dns-query#VoWiFi'],
+      'rule-set:vowifi_keyword': ['https://1.1.1.1/dns-query#VoWiFi', 'https://8.8.8.8/dns-query#VoWiFi'],
       'rule-set:add_direct_domain': ['223.5.5.5', '119.29.29.29'],
       'rule-set:cn_domain': ['223.5.5.5', '119.29.29.29'],
       'rule-set:private_domain': ['223.5.5.5', '119.29.29.29'],
@@ -320,7 +327,7 @@ function main(config) {
     },
     // 本配置不启用 fallback / fallback-filter；Fake-IP 代理连接通常由代理侧解析。
     // respect-rules 控制 DNS 连接路由，不替代 fallback 的解析回退功能。
-    'nameserver': ['https://dns.alidns.com/dns-query', 'https://doh.pub/dns-query']
+    'nameserver': ['https://1.1.1.1/dns-query#一键代理', 'https://8.8.8.8/dns-query#一键代理']
   };
 
   // --- 4. 策略组 (Proxy Groups) ---
@@ -369,10 +376,10 @@ function main(config) {
       type: "load-balance",
       strategy: "sticky-sessions",
       url: "https://www.google.com/generate_204",
-      interval: 300,
+      interval: 180,
       lazy: true,
-      timeout: 2500,
-      "max-failed-times": 3,
+      timeout: 2000,
+      "max-failed-times": 2,
       hidden: true,
       "include-all": true,
       "exclude-filter": excludeInfoFilter
@@ -401,9 +408,9 @@ function main(config) {
         "欧洲": '^(?i)(?=.*(欧洲|歐洲|Europe|奥地利(?:共和国)?|Austria|比利时|比利時|Belgium|保加利亚|保加利亞|Bulgaria|克罗地亚|克羅地亞|Croatia|塞浦路斯|Cyprus|捷克|Czech(?:ia)?|丹麦|丹麥|Denmark|爱沙尼亚|愛沙尼亞|Estonia|芬兰|芬蘭|Finland|法国|法國|France|德国|德國|Germany|希腊|希臘|Greece|匈牙利|Hungary|爱尔兰|愛爾蘭|Ireland|意大利|義大利|Italy|拉脱维亚|拉脫維亞|Latvia|立陶宛|Lithuania|卢森堡|盧森堡|Luxembourg|马耳他|馬耳他|Malta|荷兰|荷蘭|Netherlands|波兰|波蘭|Poland|葡萄牙|Portugal|罗马尼亚|羅馬尼亞|Romania|斯洛伐克|Slovakia|斯洛文尼亚|斯洛維尼亞|Slovenia|西班牙|Spain|瑞典|Sweden|英国|英國|United\\s?Kingdom|Britain|England|Scotland|瑞士|Switzerland|挪威|Norway|冰岛|冰島|Iceland|(?<![a-z])(?:EU|EUR|UK|(?<!\\d)(?<!\\d\\s)GB|GBR|DE|DEU|FR|FRA|NL|NLD|ES|ESP|CH|CHE|PL|POL|CZ|CZE|DK|DNK|FI|FIN|IE|IRL|PT|PRT|GR|GRC|HU|HUN|RO|ROU|LU|LUX|BG|BGR|HR|HRV|EE|EST|LV|LVA|LT|LTU|SK|SVK|SI|SVN|CY|CYP|AT(?!&)|BE|IT|SE|(?!(?-i:No)\\s*\\d)NO(?!\\.\\s*\\d)|IS|MT|MLT|AUT|BEL|ITA|SWE|NOR|ISL|MLA)(?![a-z])|London|Manchester|Frankfurt|Berlin|Munich|Paris|Amsterdam|Madrid|Barcelona|Rome|Milan|Vienna|Zurich|Geneva|Dublin|Brussels|Warsaw|Prague|Stockholm|Oslo|Helsinki|Copenhagen|Lisbon|Athens|Budapest|Bucharest|伦敦|倫敦|曼彻斯特|法兰克福|法蘭克福|柏林|慕尼黑|巴黎|阿姆斯特丹|马德里|馬德里|巴塞罗那|巴塞隆納|罗马|羅馬|米兰|米蘭|维也纳|維也納|苏黎世|蘇黎世|日内瓦|都柏林|布鲁塞尔|布魯塞爾|华沙|華沙|布拉格|斯德哥尔摩|奥斯陆|奧斯陸|赫尔辛基|哥本哈根|里斯本|雅典|布达佩斯|布加勒斯特|(?<![a-z])(?:LON|LHR|LGW|MAN|CDG|ORY|MUC|BER|AMS|MAD|BCN|FCO|MXP|VIE|ZRH|GVA|DUB|BRU|WAW|PRG|ARN|OSL|HEL|CPH|LIS|ATH|BUD|OTP)(?![a-z])|🇪🇺|🇬🇧|🇩🇪|🇫🇷|🇳🇱|🇪🇸|🇮🇹|🇵🇱|🇸🇪|🇨🇭|🇦🇹|🇧🇪|🇧🇬|🇭🇷|🇨🇾|🇨🇿|🇩🇰|🇪🇪|🇫🇮|🇬🇷|🇭🇺|🇮🇪|🇱🇻|🇱🇹|🇱🇺|🇲🇹|🇵🇹|🇷🇴|🇸🇰|🇸🇮|🇳🇴|🇮🇸)).*$'
       };
       return [
-        { name: `${region}故转`, type: "fallback", url: "https://www.google.com/generate_204", interval: 120, lazy: true, timeout: 2500, "max-failed-times": 1, proxies: [`${region}手动`, `${region}自动`], icon: iconMap[region], hidden: true },
+        { name: `${region}故转`, type: "fallback", url: "https://www.google.com/generate_204", interval: 30, lazy: true, timeout: 2000, "max-failed-times": 1, proxies: [`${region}手动`, `${region}自动`], icon: iconMap[region], hidden: true },
         { name: `${region}手动`, type: "select", "include-all": true, "exclude-filter": excludeInfoFilter, filter: filterMap[region], icon: iconMap[region] },
-        { name: `${region}自动`, type: "url-test", url: "https://www.google.com/generate_204", interval: 300, lazy: true, tolerance: 30, timeout: 2500, "max-failed-times": 3, "include-all": true, "exclude-filter": excludeInfoFilter, filter: filterMap[region], icon: iconMap[region], hidden: true }
+        { name: `${region}自动`, type: "url-test", url: "https://www.google.com/generate_204", interval: 120, lazy: true, tolerance: 30, timeout: 2000, "max-failed-times": 1, "include-all": true, "exclude-filter": excludeInfoFilter, filter: filterMap[region], icon: iconMap[region], hidden: true }
       ];
     }).flat(),
 
@@ -445,9 +452,7 @@ function main(config) {
     "github_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/github.mrs" },
     "youtube_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/youtube.mrs" },
     "instagram_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/instagram_domain.mrs" },
-    "instagram_keyword": { type: "http", behavior: "classical", format: "yaml", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/instagram_domain-keyword-mihomo.yaml" },
     "twitch_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/twitch_domain.mrs" },
-    "twitch_keyword": { type: "http", behavior: "classical", format: "yaml", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/twitch_domain-keyword-mihomo.yaml" },
     "twitch_ip": { type: "http", behavior: "ipcidr", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/twitch_ip.mrs" },
     "google_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/google.mrs" },
     "google_fcm": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/googlefcm.mrs" },
@@ -455,7 +460,6 @@ function main(config) {
     "line_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/line_domain.mrs" },
     "line_ip": { type: "http", behavior: "ipcidr", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/line_ip.mrs" },
     "whatsapp_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/whatsapp_domain.mrs" },
-    "whatsapp_keyword": { type: "http", behavior: "classical", format: "yaml", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/whatsapp_domain-keyword-mihomo.yaml" },
     "whatsapp_ip": { type: "http", behavior: "ipcidr", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/whatsapp_ip.mrs" },
     "douyin_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/douyin.mrs" },
     "tiktok_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/tiktok.mrs" },
@@ -505,10 +509,12 @@ function main(config) {
   }
   // --- 6. 规则匹配 (Rules) ---
   config["rules"] = [
-    "AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn_domain),(RULE-SET,private_domain),(RULE-SET,private_ip),(RULE-SET,cn_ip)))))),REJECT",
+    "AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn_domain),(RULE-SET,private_domain),(RULE-SET,private_ip,no-resolve),(RULE-SET,cn_ip,no-resolve)))))),REJECT",
     "RULE-SET,ads_domain,REJECT",
     "RULE-SET,private_domain,DIRECT",
     "RULE-SET,private_ip,DIRECT,no-resolve",
+    "RULE-SET,add_emby,Emby",
+    "RULE-SET,add_direct_domain,DIRECT",
     "DOMAIN-SUFFIX,3gppnetwork.org,VoWiFi",
     "AND,((NETWORK,UDP),(DST-PORT,500)),VoWiFi",
     "AND,((NETWORK,UDP),(DST-PORT,4500)),VoWiFi",
@@ -526,9 +532,7 @@ function main(config) {
     "RULE-SET,github_domain,GitHub",
     "RULE-SET,youtube_domain,Streaming",
     "RULE-SET,instagram_domain,Streaming",
-    "RULE-SET,instagram_keyword,Streaming",
     "RULE-SET,twitch_domain,Streaming",
-    "RULE-SET,twitch_keyword,Streaming",
     "RULE-SET,twitch_ip,Streaming,no-resolve",
     "RULE-SET,google_domain,Google",
     "RULE-SET,games_cn_domain,DIRECT",
@@ -541,7 +545,6 @@ function main(config) {
     "RULE-SET,line_domain,Telegram",
     "RULE-SET,line_ip,Telegram,no-resolve",
     "RULE-SET,whatsapp_domain,Telegram",
-    "RULE-SET,whatsapp_keyword,Telegram",
     "RULE-SET,whatsapp_ip,Telegram,no-resolve",
     "RULE-SET,douyin_domain,DIRECT",
     "RULE-SET,tiktok_domain,TikTok",
@@ -555,8 +558,6 @@ function main(config) {
     "RULE-SET,finance_domain,PayPal",
     "RULE-SET,finance_custom_domain,PayPal",
     "RULE-SET,uk_banks_domain,PayPal",
-    "RULE-SET,add_emby,Emby",
-    "RULE-SET,add_direct_domain,DIRECT",
     "RULE-SET,emby_ip,Emby,no-resolve",
     "RULE-SET,google_ip,Google,no-resolve",
     "RULE-SET,telegram_ip,Telegram,no-resolve",
