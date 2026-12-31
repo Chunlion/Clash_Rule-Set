@@ -102,6 +102,11 @@ https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak
 > [!NOTE]
 > YAML 导入后仍需替换 `订阅链接` 与 `机场名`；JS 必须作为已有机场配置的覆写脚本使用。
 
+### 规则构建与镜像前缀
+
+- 规则源统一由 `scripts/build_rules.py` 管理，使用 `python scripts/build_rules.py --all` 编译 `rules/*.mrs` 及 Mihomo 古典规则产物。
+- 两份 JS 顶部的 `MIRROR_PREFIX` 默认为空。冷启动直连 GitHub 困难时，可填入镜像前缀，脚本会为匹配的 GitHub URL 加上该前缀；留空时保持原行为。
+
 ### 其他 Mihomo 客户端
 
 1. **Clash Verge Rev**：新建 `Script`，粘贴 JS 或使用远程脚本链接。
@@ -333,7 +338,7 @@ Fake-IP 过滤已收敛为**单一真源**：四份公开模板的 `fake-ip-filt
    - 动态节点组、Fallback 与 URL-Test 组无可用节点时使用 `REJECT`，不自动改走其他节点。
    - 修正了 `add_direct_domain`（直连域名）的规则层级，确保其优先级高于 `geolocation-!cn`。
 5. 规则源优化
-   - 完整版第三方 Geo 规则源主要走 `cdn.jsdelivr.net`，Lite 版 MetaCubeX 规则源主要走 `raw.githubusercontent.com`；本仓库自定义规则集走 GitHub Raw，Release 附件保留原地址，广告规则使用 anti-AD 官方地址。
+   - 完整版与 Lite 版的 MetaCubeX 规则源统一走 `cdn.jsdelivr.net`；本仓库自定义规则集走 GitHub Raw，Release 附件保留原地址，广告规则使用 anti-AD 官方地址。
    - 所有远程规则集通过“一键代理”更新；订阅源仍保持 `DIRECT`，避免首启代理依赖。
    - 各版本统一使用 PayPal 金融分流与 Crypto 加密货币分流。
 6. 连接层兼容

@@ -3,6 +3,25 @@
  * 说明： 基于 YAML 配置文件生成的 JS 脚本，用于 Clash Verge 等客户端的 Merge 覆写。
  */
 
+// 可选镜像前缀，留空时保持 GitHub URL 直连。
+const MIRROR_PREFIX = "";
+
+function applyMirrorPrefix(value) {
+  if (!MIRROR_PREFIX) return value;
+  if (typeof value === 'string') {
+    const prefix = MIRROR_PREFIX.replace(/\/+$/, '') + '/';
+    return value.replace(/https:\/\/(?:raw\.githubusercontent\.com|github\.com)\//g, url => prefix + url);
+  }
+  if (Array.isArray(value)) {
+    value.forEach((item, index) => { value[index] = applyMirrorPrefix(item); });
+    return value;
+  }
+  if (value && typeof value === 'object') {
+    Object.keys(value).forEach(key => { value[key] = applyMirrorPrefix(value[key]); });
+  }
+  return value;
+}
+
 function collectPrivateNameservers(dnsConfig = {}) {
   const publicNameserverHosts = [
     '223.5.5.5', '223.6.6.6', '119.29.29.29', '1.12.12.12', '120.53.53.53',
@@ -455,7 +474,7 @@ function main(config) {
     "twitch_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/twitch_domain.mrs" },
     "twitch_ip": { type: "http", behavior: "ipcidr", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/twitch_ip.mrs" },
     "google_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/google.mrs" },
-    "google_fcm": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/MetaCubeX/meta-rules-dat/meta/geo/geosite/googlefcm.mrs" },
+    "google_fcm": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/googlefcm.mrs" },
     "telegram_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/telegram.mrs" },
     "line_domain": { type: "http", behavior: "domain", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/line_domain.mrs" },
     "line_ip": { type: "http", behavior: "ipcidr", format: "mrs", interval: 86400, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/line_ip.mrs" },
@@ -569,6 +588,7 @@ function main(config) {
   ];
 
   renameConflictingNodes(config);
+  applyMirrorPrefix(config);
   return config;
 
 }

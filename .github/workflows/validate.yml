@@ -7,6 +7,7 @@ on:
       - "Rule-Set_DNS-Leak*.yaml"
       - "rules/**"
       - "scripts/validate.py"
+      - "scripts/build_rules.py"
       - "scripts/build_uk_banks.py"
       - "requirements.txt"
       - ".github/workflows/validate.yml"
@@ -16,6 +17,7 @@ on:
       - "Rule-Set_DNS-Leak*.yaml"
       - "rules/**"
       - "scripts/validate.py"
+      - "scripts/build_rules.py"
       - "scripts/build_uk_banks.py"
       - "requirements.txt"
       - ".github/workflows/validate.yml"
@@ -47,8 +49,62 @@ jobs:
           chmod +x "$RUNNER_TEMP/mihomo"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Check compiled rule sets
-        run: python scripts/build_uk_banks.py --all --check
+        run: python scripts/build_rules.py --all --check
       - run: python scripts/validate.py --check-mihomo
         if: github.event_name == 'push' || github.event_name == 'pull_request'
-      - run: python scripts/validate.py --check-urls
-        if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+
+  upstream-url-check:
+    if: github.event_name == 'schedule' || github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - uses: actions/setup-node@v6
+        with:
+          node-version: "24"
+      - run: python -m pip install -r requirements.txt
+      - name: Check upstream and external UI URLs
+        id: url-check
+        continue-on-error: true
+        shell: bash
+        run: |
+          set +e
+          python scripts/validate.py --check-urls 2>&1 | tee "$RUNNER_TEMP/upstream-url-check.log"
+          status=${PIPESTATUS[0]}
+          echo "status=$status" >> "$GITHUB_OUTPUT"
+          exit 0
+      - name: Update upstream URL check issue
+        if: always()
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          label="upstream-url-check"
+          title="[automation] upstream URL check failed"
+          gh label create "$label" --color B60205 --description "Automated upstream and external UI URL checks" --force >/dev/null 2>&1 || true
+          issue_number=$(gh issue list --state open --label "$label" --json number --jq '.[0].number // empty')
+          status="${{ steps.url-check.outputs.status }}"
+          if [[ "$status" != "0" ]]; then
+            if [[ -f "$RUNNER_TEMP/upstream-url-check.log" ]]; then
+              details=$(tail -c 12000 "$RUNNER_TEMP/upstream-url-check.log")
+            else
+              details="The URL check step did not produce a log."
+            fi
+            body=$(printf 'Weekly upstream URL check failed in `%s` at `%s`.\n\n```text\n%s\n```' "$GITHUB_WORKFLOW" "$GITHUB_SHA" "$details")
+            if [[ -n "$issue_number" ]]; then
+              gh issue comment "$issue_number" --body "$body"
+            else
+              gh issue create --title "$title" --label "$label" --body "$body"
+            fi
+            exit 1
+          fi
+          if [[ -n "$issue_number" ]]; then
+            gh issue comment "$issue_number" --body "已恢复：本次上游 URL 巡检全部通过（${GITHUB_SHA}）。"
+            gh issue close "$issue_number"
+          fi

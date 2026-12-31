@@ -14,7 +14,7 @@ from typing import Any
 
 import yaml
 
-import build_uk_banks
+import build_rules
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -700,6 +700,21 @@ def collect_remote_rule_providers() -> dict[str, int]:
     return dict(sorted(providers.items()))
 
 
+def collect_external_ui_urls() -> dict[str, set[str]]:
+    """收集 YAML 与 JS 模板中的第三方 external-ui-url。"""
+    urls: dict[str, set[str]] = {}
+    for stem in PAIRS:
+        configs = (
+            (f"{stem}.yaml", load_yaml(ROOT / f"{stem}.yaml")),
+            (f"{stem}.js", load_js(ROOT / f"{stem}.js")),
+        )
+        for source_name, config in configs:
+            url = config.get("external-ui-url")
+            if isinstance(url, str) and url.startswith(("http://", "https://")):
+                urls.setdefault(url, set()).add(source_name)
+    return dict(sorted(urls.items()))
+
+
 def probe_url(url: str, size_limit: int | None = None) -> tuple[int, int | None] | str:
     """探测 URL；规则源下载时同时验证响应大小。"""
     last_error = "unknown error"
@@ -752,6 +767,14 @@ def check_remote_urls() -> None:
         else:
             print(f"FAIL rule source {url}: {result}")
             failures.append(url)
+    for url, sources in collect_external_ui_urls().items():
+        result = probe_url(url)
+        if isinstance(result, tuple):
+            status, _ = result
+            print(f"PASS external-ui-url {url} ({', '.join(sorted(sources))}): HTTP {status}")
+        else:
+            print(f"FAIL external-ui-url {url} ({', '.join(sorted(sources))}): {result}")
+            failures.append(f"external-ui-url: {url}")
     if failures:
         raise AssertionError(f"{len(failures)} unreachable rule source(s): {failures}")
 
@@ -918,7 +941,7 @@ def validate_custom_rulesets() -> None:
 
     rules_dir = ROOT / "rules"
     for ruleset, (must_match, must_not_match) in domain_cases.items():
-        source = build_uk_banks.load_source(rules_dir / f"{ruleset}.yaml")
+        source = build_rules.load_source(rules_dir / f"{ruleset}.yaml")
         for sample in must_match:
             if not match_domain_ruleset(source, sample):
                 raise AssertionError(f"{ruleset}: expected domain sample {sample!r} to match")
@@ -930,7 +953,7 @@ def validate_custom_rulesets() -> None:
         "UK-wifi-call-ip": (["124.6.181.102"], ["124.6.181.103", "1.1.1.1"]),
     }
     for ruleset, (must_match, must_not_match) in ip_cases.items():
-        source = build_uk_banks.load_source(rules_dir / f"{ruleset}.yaml")
+        source = build_rules.load_source(rules_dir / f"{ruleset}.yaml")
         for sample in must_match:
             if not match_ip_ruleset(source, sample):
                 raise AssertionError(f"{ruleset}: expected IP sample {sample!r} to match")
@@ -945,15 +968,16 @@ def check_rule_set_sources() -> None:
     """每个规则产物都必须有同名 YAML 源，且所有 YAML 源与 classical side output 合法且同步。"""
     rules_dir = ROOT / "rules"
     try:
-        build_uk_banks.check_orphan_outputs()
-        rulesets = build_uk_banks.discover_rulesets()
+        build_rules.check_cross_ruleset_conflicts()
+        build_rules.check_orphan_outputs()
+        rulesets = build_rules.discover_rulesets()
         for ruleset in rulesets:
             source_path = rules_dir / f"{ruleset}.yaml"
-            source = build_uk_banks.load_source(source_path)
-            lines = build_uk_banks.payload_lines(source, source_path)
+            source = build_rules.load_source(source_path)
+            lines = build_rules.payload_lines(source, source_path)
             if lines and not (rules_dir / f"{ruleset}.mrs").is_file():
                 raise ValueError(f"{ruleset}.mrs is missing; build the rule set first")
-            build_uk_banks.check_side_outputs(ruleset, source)
+            build_rules.check_side_outputs(ruleset, source)
     except ValueError as error:
         raise AssertionError(str(error)) from error
     print(f"PASS rule sources: {len(rulesets)} rule sets validated with matching outputs")
@@ -961,7 +985,10 @@ def check_rule_set_sources() -> None:
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Validate Clash rule-set configs")
-    parser.add_argument("--check-urls", action="store_true", help="probe every remote MRS rule URL")
+    parser.add_argument(
+        "--check-urls", action="store_true",
+        help="probe every remote rule source and external UI URL",
+    )
     parser.add_argument("--check-mihomo", action="store_true", help="test both templates with the installed Mihomo core")
     parser.add_argument("--mihomo", default="mihomo", help="Mihomo executable path for --check-mihomo")
     args = parser.parse_args()

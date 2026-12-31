@@ -1,0 +1,59 @@
+name: Build compiled rule sets
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - "rules/*.yaml"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v6
+        with:
+          fetch-depth: 0
+      - uses: actions/setup-python@v6
+        with:
+          python-version: "3.13"
+      - run: python -m pip install -r requirements.txt
+      - name: Install latest Mihomo
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          set -euo pipefail
+          gh release download --repo MetaCubeX/mihomo --pattern 'mihomo-linux-amd64-compatible-*.gz' --output "$RUNNER_TEMP/mihomo.gz"
+          gzip -d "$RUNNER_TEMP/mihomo.gz"
+          chmod +x "$RUNNER_TEMP/mihomo"
+          echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
+      - name: Build rule sets
+        run: python scripts/build_rules.py --all
+      - name: Validate with Mihomo
+        run: python scripts/validate.py --check-mihomo
+      - name: Commit rebuilt artifacts
+        shell: bash
+        run: |
+          set -euo pipefail
+          untracked=$(git ls-files --others --exclude-standard -- 'rules/*.mrs' 'rules/*-mihomo.yaml')
+          if git diff --quiet -- 'rules/*.mrs' 'rules/*-mihomo.yaml' && [[ -z "$untracked" ]]; then
+            echo "No compiled rule artifacts changed."
+            exit 0
+          fi
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -u -- 'rules/*.mrs' 'rules/*-mihomo.yaml'
+          if [[ -n "$untracked" ]]; then
+            git add -- 'rules/*.mrs' 'rules/*-mihomo.yaml'
+          fi
+          if git diff --cached --quiet; then
+            echo "No compiled rule artifacts changed after staging."
+            exit 0
+          fi
+          git commit -m "chore(rules): rebuild compiled rule sets"
+          git push origin HEAD:main
