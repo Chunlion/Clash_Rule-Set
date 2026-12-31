@@ -1,3 +1,5 @@
 domain_suffix_set:
 - wise.com
 - transferwise.com
+# iFAST Global Bank is intentionally handled by the Wise policy.
+- ifastgb.com

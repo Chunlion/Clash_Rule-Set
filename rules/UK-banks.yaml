@@ -132,8 +132,6 @@ domain_suffix_set:
   - icicibank.co.uk
   # Punjab National Bank International
   - pnbint.com
-  # iFAST Global Bank
-  - ifastgb.com
   # Investec
   - investec.com
   # Kingdom Bank
