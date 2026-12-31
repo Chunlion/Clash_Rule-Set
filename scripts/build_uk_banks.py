@@ -100,39 +100,90 @@ def compile_rules(mihomo: str, behavior: str, lines: set[str], target: Path, tem
     )
 
 
+def regex_lines(source: dict[str, list[str]], path: Path) -> list[str]:
+    """校验 domain_regex_set 语法，确保输出的 classical YAML 正则可被引擎解析。"""
+    regexes = []
+    for pattern in source.get("domain_regex_set", []):
+        if not pattern or "," in pattern:
+            raise ValueError(f"{path.name} contains an invalid domain regex: {pattern!r}")
+        try:
+            re.compile(pattern)
+        except re.error as error:
+            raise ValueError(f"{path.name} contains an invalid domain regex {pattern!r}: {error}") from error
+        regexes.append(pattern)
+    return regexes
+
+
 def write_side_outputs(ruleset: str, source: dict[str, list[str]]) -> None:
-    regexes = source.get("domain_regex_set", [])
+    source_path = RULES_DIR / f"{ruleset}.yaml"
+    regexes = regex_lines(source, source_path)
+    regex_path = RULES_DIR / f"{ruleset}-regex-mihomo.yaml"
     if regexes:
-        (RULES_DIR / f"{ruleset}-regex-mihomo.yaml").write_text(
+        regex_path.write_text(
             yaml.safe_dump({"payload": [f"DOMAIN-REGEX,{pattern}" for pattern in regexes]}, sort_keys=False),
             encoding="utf-8",
         )
-    keywords = keyword_lines(source, RULES_DIR / f"{ruleset}.yaml")
+    elif regex_path.exists():
+        regex_path.unlink()
+
+    keywords = keyword_lines(source, source_path)
+    keyword_path = RULES_DIR / f"{ruleset}-keyword-mihomo.yaml"
     if keywords:
-        (RULES_DIR / f"{ruleset}-keyword-mihomo.yaml").write_text(
+        keyword_path.write_text(
             yaml.safe_dump(
                 {"payload": [f"DOMAIN-KEYWORD,{keyword}" for keyword in keywords]}, sort_keys=False
             ),
             encoding="utf-8",
         )
+    elif keyword_path.exists():
+        keyword_path.unlink()
 
 
 def check_side_outputs(ruleset: str, source: dict[str, list[str]]) -> None:
-    regexes = source.get("domain_regex_set", [])
+    source_path = RULES_DIR / f"{ruleset}.yaml"
+    regexes = regex_lines(source, source_path)
+    regex_path = RULES_DIR / f"{ruleset}-regex-mihomo.yaml"
     if regexes:
+        if not regex_path.is_file():
+            raise ValueError(f"{regex_path.name} is missing; rebuild the rules")
         expected = {"payload": [f"DOMAIN-REGEX,{pattern}" for pattern in regexes]}
-        actual = yaml.safe_load((RULES_DIR / f"{ruleset}-regex-mihomo.yaml").read_text(encoding="utf-8"))
+        actual = yaml.safe_load(regex_path.read_text(encoding="utf-8"))
         if actual != expected:
-            raise ValueError(f"{ruleset}-regex-mihomo.yaml is out of sync; rebuild the rules")
-    keywords = keyword_lines(source, RULES_DIR / f"{ruleset}.yaml")
+            raise ValueError(f"{regex_path.name} is out of sync; rebuild the rules")
+    elif regex_path.exists():
+        raise ValueError(f"{regex_path.name} is stale; the source has no regex rules")
+
+    keywords = keyword_lines(source, source_path)
     keyword_path = RULES_DIR / f"{ruleset}-keyword-mihomo.yaml"
     if keywords:
+        if not keyword_path.is_file():
+            raise ValueError(f"{keyword_path.name} is missing; rebuild the rules")
         expected = {"payload": [f"DOMAIN-KEYWORD,{keyword}" for keyword in keywords]}
         actual = yaml.safe_load(keyword_path.read_text(encoding="utf-8"))
         if actual != expected:
-            raise ValueError(f"{ruleset}-keyword-mihomo.yaml is out of sync; rebuild the rules")
+            raise ValueError(f"{keyword_path.name} is out of sync; rebuild the rules")
     elif keyword_path.exists():
-        raise ValueError(f"{ruleset}-keyword-mihomo.yaml is stale; the source has no keyword rules")
+        raise ValueError(f"{keyword_path.name} is stale; the source has no keyword rules")
+
+
+def check_orphan_outputs() -> None:
+    """确保 rules/ 下不存在缺少同名 YAML 源的残留产物。"""
+    orphans = []
+    for path in sorted(RULES_DIR.iterdir()):
+        if not path.is_file():
+            continue
+        if path.suffix == ".mrs":
+            source = RULES_DIR / f"{path.stem}.yaml"
+        elif path.name.endswith("-keyword-mihomo.yaml"):
+            source = RULES_DIR / f"{path.name.removesuffix('-keyword-mihomo.yaml')}.yaml"
+        elif path.name.endswith("-regex-mihomo.yaml"):
+            source = RULES_DIR / f"{path.name.removesuffix('-regex-mihomo.yaml')}.yaml"
+        else:
+            continue
+        if not source.is_file():
+            orphans.append(path.name)
+    if orphans:
+        raise ValueError(f"orphan rule artifacts without a YAML source: {orphans}")
 
 
 def resolve_mihomo(path: str) -> str:
@@ -145,10 +196,55 @@ def resolve_mihomo(path: str) -> str:
     return resolved
 
 
-def main() -> None:
+def process_ruleset(ruleset: str, mihomo_arg: str, check: bool, resolved_mihomo: list[str | None]) -> None:
+    source_path = RULES_DIR / f"{ruleset}.yaml"
+    mrs_path = RULES_DIR / f"{ruleset}.mrs"
+    source = load_source(source_path)
+    lines = payload_lines(source, source_path)
+    behavior = "ipcidr" if source.get("ip_cidr_set") else "domain"
+
+    if not lines:
+        # 纯 keyword / regex 源无法编译 MRS（domain behavior 仅表达域名模式），只维护 side output。
+        if check:
+            if mrs_path.exists():
+                raise ValueError(f"{mrs_path.name} is stale; the source has no domain/CIDR rules")
+            check_side_outputs(ruleset, source)
+            print(f"PASS: {ruleset}, classical-only, no MRS")
+        else:
+            if mrs_path.exists():
+                mrs_path.unlink()
+            write_side_outputs(ruleset, source)
+            print(f"Built: {ruleset}, classical-only, no MRS")
+        return
+
+    with tempfile.TemporaryDirectory(prefix=f"{ruleset.lower()}-") as temp:
+        if resolved_mihomo[0] is None:
+            resolved_mihomo[0] = resolve_mihomo(mihomo_arg)
+        mihomo = resolved_mihomo[0]
+        if check:
+            if not mrs_path.is_file():
+                raise ValueError(f"{mrs_path.name} is missing; build the rule set first")
+            if decode(mihomo, behavior, mrs_path, Path(temp)) != lines:
+                raise ValueError(f"{mrs_path.name} is out of sync; rebuild the rules")
+        else:
+            built = Path(temp) / f"{ruleset}.mrs"
+            compile_rules(mihomo, behavior, lines, built, Path(temp))
+            if decode(mihomo, behavior, built, Path(temp)) != lines:
+                raise ValueError(f"{ruleset}: rebuilt MRS does not reproduce the source rules")
+            mrs_path.write_bytes(built.read_bytes())
+
+    if check:
+        check_side_outputs(ruleset, source)
+    else:
+        write_side_outputs(ruleset, source)
+
+    print(f"{'PASS' if check else 'Built'}: {ruleset}, {len(lines)} rules, {behavior}")
+
+
+def discover_rulesets() -> list[str]:
     # 选项同时从既有 MRS 产物与 YAML 源派生：新增规则集只有源文件时也能构建。
     # *-regex-mihomo / *-keyword-mihomo 是 classical side output，不是可构建的规则集。
-    rulesets = sorted(
+    return sorted(
         {path.stem for path in RULES_DIR.glob("*.mrs")}
         | {
             path.stem
@@ -156,50 +252,25 @@ def main() -> None:
             if not (path.stem.endswith("-regex-mihomo") or path.stem.endswith("-keyword-mihomo"))
         }
     )
+
+
+def main() -> None:
+    rulesets = discover_rulesets()
     parser = argparse.ArgumentParser(
         description="Build Mihomo MRS rule sets from the Egern YAML sources in rules/"
     )
     parser.add_argument("--ruleset", choices=rulesets, default="UK-banks" if "UK-banks" in rulesets else rulesets[0])
+    parser.add_argument("--all", action="store_true", help="process every rule set source in rules/")
     parser.add_argument("--mihomo", default="mihomo", help="Mihomo executable path")
     parser.add_argument("--check", action="store_true", help="check committed outputs against the source")
     args = parser.parse_args()
 
-    source_path = RULES_DIR / f"{args.ruleset}.yaml"
-    mrs_path = RULES_DIR / f"{args.ruleset}.mrs"
-    source = load_source(source_path)
-    lines = payload_lines(source, source_path)
-    behavior = "ipcidr" if source.get("ip_cidr_set") else "domain"
-
-    if not lines:
-        # 纯 keyword 源无法编译 MRS（domain behavior 不表达 keyword），只维护 side output。
-        if args.check:
-            check_side_outputs(args.ruleset, source)
-            print(f"PASS: {args.ruleset}, keyword-only, no MRS")
-        else:
-            write_side_outputs(args.ruleset, source)
-            print(f"Built: {args.ruleset}, keyword-only, no MRS")
-        return
-
-    with tempfile.TemporaryDirectory(prefix=f"{args.ruleset.lower()}-") as temp:
-        mihomo = resolve_mihomo(args.mihomo)
-        if args.check:
-            if not mrs_path.is_file():
-                raise ValueError(f"{mrs_path.name} is missing; build the rule set first")
-            if decode(mihomo, behavior, mrs_path, Path(temp)) != lines:
-                raise ValueError(f"{mrs_path.name} is out of sync; rebuild the rules")
-        else:
-            built = Path(temp) / f"{args.ruleset}.mrs"
-            compile_rules(mihomo, behavior, lines, built, Path(temp))
-            if decode(mihomo, behavior, built, Path(temp)) != lines:
-                raise ValueError(f"{args.ruleset}: rebuilt MRS does not reproduce the source rules")
-            mrs_path.write_bytes(built.read_bytes())
-
-    if args.check:
-        check_side_outputs(args.ruleset, source)
-    else:
-        write_side_outputs(args.ruleset, source)
-
-    print(f"{'PASS' if args.check else 'Built'}: {args.ruleset}, {len(lines)} rules, {behavior}")
+    targets = rulesets if args.all else [args.ruleset]
+    resolved_mihomo: list[str | None] = [None]
+    if args.all and args.check:
+        check_orphan_outputs()
+    for ruleset in targets:
+        process_ruleset(ruleset, args.mihomo, args.check, resolved_mihomo)
 
 
 if __name__ == "__main__":

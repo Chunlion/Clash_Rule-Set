@@ -47,10 +47,7 @@ jobs:
           chmod +x "$RUNNER_TEMP/mihomo"
           echo "$RUNNER_TEMP" >> "$GITHUB_PATH"
       - name: Check compiled rule sets
-        run: |
-          for ruleset in rules/*.mrs; do
-            python scripts/build_uk_banks.py --ruleset "$(basename "$ruleset" .mrs)" --check
-          done
+        run: python scripts/build_uk_banks.py --all --check
       - run: python scripts/validate.py --check-mihomo
         if: github.event_name == 'push' || github.event_name == 'pull_request'
       - run: python scripts/validate.py --check-urls

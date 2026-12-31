@@ -50,7 +50,7 @@
 | `Rule-Set_DNS-Leak_Lite.js` | Lite JS | 轻量覆写，适合节点较多或低资源设备 |
 | `rules/*.yaml` | 规则源 | 唯一可编辑的规则定义，支持 `domain_set` / `domain_suffix_set` / `domain_keyword_set` / `domain_regex_set` / `ip_cidr_set` |
 | `rules/*.mrs` | 规则产物 | 由同名 YAML 编译生成，供 Mihomo 引用 |
-| `rules/*-keyword-mihomo.yaml` | 关键字规则产物 | `domain_keyword_set` 的编译结果；`DOMAIN-KEYWORD` 无法编入 MRS，由配置以 `behavior: classical, format: yaml` 引用 |
+| `rules/*-{keyword,regex}-mihomo.yaml` | 古典规则产物 | `domain_keyword_set` / `domain_regex_set` 的编译结果；无法编入 MRS，由配置以 `behavior: classical, format: yaml` 引用 |
 
 </details>
 
@@ -263,12 +263,8 @@ https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak
 
 ### 4️⃣ nameserver-policy 精细化
 
-已对以下规则集定向到国内 DNS：
-
-- `rule-set:add_direct_domain`
-- `geosite:cn,private`
-
-这能减少直连域名被错误送往远端解析的概率，提升稳定性。`cn_domain` / `private_domain` 规则集与 `geosite:cn,private` 数据同源，不再重复登记。
+- 国内与私网规则集（`rule-set:add_direct_domain`、`rule-set:cn_domain`、`rule-set:private_domain`）定向到国内 DNS，减少直连域名走远端解析的概率。
+- VoWiFi（`+.3gppnetwork.org`、`rule-set:vowifi`、`rule-set:vowifi_keyword`）与 Google FCM / 预配域名（`rule-set:google_fcm` 及 7 个精确域名）经对应策略组的纯 IP DoH 解析真实 IP。
 
 ### 5️⃣ fake-ip-filter 增强
 
@@ -292,6 +288,7 @@ Fake-IP 过滤已收敛为**单一真源**：四份公开模板的 `fake-ip-filt
 | 反向解析 | `+.in-addr.arpa`、`+.ip6.arpa` |
 | 连通性探测 | `+.msftconnecttest.com`、`+.msftncsi.com` |
 | Tailscale | `+.ts.net` |
+| 国内远控 | `+.todesk.com`、`+.sunlogin.oray.com`、`+.sunlogin.com`、`+.sunlogin.net`、`+.uuyc.163.com`、`+.raylink.live`、`+.asklink.com`、`+.os-os.com` |
 
 已核删（对 DustinWin 外部集逐条验证确被覆盖）：`+.3gppnetwork.org`、`localhost.ptlogin2.qq.com` / `localhost.sec.qq.com`、`time.windows.com` / `time.apple.com` / `time.google.com`。
 `stun` 打头四级以上的主机（如 `stun.l.google.com`）由外部 `fakeip_filter` 的精确条目覆盖；`+.lan` / `+.local` / `+.home.arpa` / `+.msftconnecttest.com` / `+.msftncsi.com` 外部集亦有收录，仍保留本地冗余——外部集的增删不应影响局域网与连通性探测。
@@ -324,7 +321,7 @@ Fake-IP 过滤已收敛为**单一真源**：四份公开模板的 `fake-ip-filt
 2. Emby 双通道规则
    - 同时使用 `emby_domain` 与 `emby_ip`，提升命中率。
 3. DNS 策略增强
-   - `nameserver-policy` 增加 `add_direct_domain`，并与 `geosite:cn,private` 配合覆盖国内/私有域名（去除同源重复登记）。
+   - `nameserver-policy` 统一使用 `rule-set:add_direct_domain` / `cn_domain` / `private_domain` 走国内 DNS，并为 VoWiFi 与 Google FCM 绑定纯 IP DoH 策略解析。
    - `fake-ip-filter` 收敛为单一真源：公开模板只保留八条 `rule-set:` 引用（含 `google_fcm`），手工条目全部集中在 `rules/fakeip-filter-extra.yaml`（FCM API/APNs/home.arpa/lan/local/ntp/stun/turn/反向解析/连通性探测），被外部集覆盖的冗余项已核删；validate.py 禁止内联条目回流。
    - `proxy-server-nameserver` 升级使用 `DoH (alidns 和 doh.pub)`。
    - JS 覆写会保留订阅中非公共的私有 DNS，以及与实际节点服务器域名及其 hosts 别名匹配的 hosts 和 DNS policy，避免覆写后节点域名失效。
@@ -335,7 +332,7 @@ Fake-IP 过滤已收敛为**单一真源**：四份公开模板的 `fake-ip-filt
    - 动态节点组、Fallback 与 URL-Test 组无可用节点时使用 `REJECT`，不自动改走其他节点。
    - 修正了 `add_direct_domain`（直连域名）的规则层级，确保其优先级高于 `geolocation-!cn`。
 5. 规则源优化
-   - 规则源主要走 `cdn.jsdelivr.net` 多节点 CDN；GitHub Release 附件和本仓库 VoWiFi 规则集保留原地址，广告规则使用 anti-AD 官方地址。
+   - 完整版第三方 Geo 规则源主要走 `cdn.jsdelivr.net`，Lite 版 MetaCubeX 规则源主要走 `raw.githubusercontent.com`；本仓库自定义规则集走 GitHub Raw，Release 附件保留原地址，广告规则使用 anti-AD 官方地址。
    - 所有远程规则集通过“一键代理”更新；订阅源仍保持 `DIRECT`，避免首启代理依赖。
    - 各版本统一使用 PayPal 金融分流与 Crypto 加密货币分流。
 6. 连接层兼容
@@ -352,7 +349,7 @@ Fake-IP 过滤已收敛为**单一真源**：四份公开模板的 `fake-ip-filt
    - 所有 `include-all` 动态组排除 `direct` 出站，避免全局测速误选直连；订阅信息节点过滤补充获取、版本、官址、已用、联系、说明、教程、关注等常见标签。
 9. 规则集构建修复与关键字拆分
    - 修复构建脚本对 `behavior: domain` 文本格式的误用：此前产出的 5 个 MRS（VoWiFi / Instagram / LINE / Twitch / WhatsApp）整集静默失效，域名规则从未命中；现已重建并经运行判决确认恢复。
-   - `domain_keyword_set` 不再挤进 domain 载荷，改产出独立的 `*-keyword-mihomo.yaml`（classical YAML provider）。经逐一核对域名集覆盖后，仅保留 VoWiFi 的 `epdg.epc`：域名集只列英国 MCC 234，漫游时访属地运营商的 ePDG（`epdg.epc.mncXXX.mccYYY.pub.3gppnetwork.org`）无法穷举；Instagram / Twitch / WhatsApp 的关键字均被各自域名后缀完整覆盖，已移除。
+   - `domain_keyword_set` 与 `domain_regex_set` 分别输出为独立的 `*-keyword-mihomo.yaml` / `*-regex-mihomo.yaml`（classical YAML provider），不混入 domain 载荷，覆盖 VoWiFi 漫游 ePDG（`epdg.`）、AI 正则以及 Instagram / Twitch / WhatsApp 关键字匹配。
 
 </details>
 

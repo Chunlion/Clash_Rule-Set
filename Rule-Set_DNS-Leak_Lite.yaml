@@ -294,7 +294,7 @@ rules:
   - RULE-SET,cn_ip,DIRECT,no-resolve                                    # 中国IP
   - MATCH,兜底流量                                                       # 兜底规则  未命中以上规则的流量统一交给兜底组，由该组自选直连或代理
 
-# 规则来源 (
+# 规则来源
 rule-providers:
   fakeip_filter: { <<: *Anchor_DN, url: "https://github.com/DustinWin/ruleset_geodata/releases/download/mihomo-ruleset/fakeip-filter.mrs"}
   fakeip_filter_extra: {type: http, interval: 86400, size-limit: 8388608, proxy: 一键代理, behavior: domain, format: mrs, url: 'https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/fakeip-filter-extra.mrs'}

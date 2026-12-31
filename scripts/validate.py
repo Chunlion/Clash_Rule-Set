@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import argparse
+import ipaddress
 import json
 import re
 import shutil
@@ -12,6 +13,8 @@ from pathlib import Path
 from typing import Any
 
 import yaml
+
+import build_uk_banks
 
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -372,7 +375,7 @@ def validate_subscription_override(stem: str, template: dict[str, Any]) -> None:
         raise AssertionError(f"{stem}: alias traversal did not terminate with original mappings")
 
 
-def validate_mihomo(stem: str) -> None:
+def validate_mihomo(stem: str, mihomo: str = "mihomo") -> None:
     # Validate actual YAML and JS templates through the core without downloading providers.
     yaml_config = load_yaml(ROOT / f"{stem}.yaml")
     js_config = load_js(ROOT / f"{stem}.js", subscription_fixture())
@@ -400,7 +403,7 @@ def validate_mihomo(stem: str) -> None:
             path = home / f"{stem}-{label}.json"
             path.write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
             result = subprocess.run(
-                ["mihomo", "-d", directory, "-f", str(path), "-t"],
+                [mihomo, "-d", directory, "-f", str(path), "-t"],
                 capture_output=True, text=True, timeout=30,
             )
             if result.returncode:
@@ -771,27 +774,182 @@ def check_public_boundary() -> None:
     print(f"PASS public boundary: {len(tracked)} tracked files, no private configs or credentials")
 
 
-def check_rule_set_sources() -> None:
-    """每个 MRS 产物都必须有同名 YAML 源，MRS 只是可重建的编译结果。"""
+def match_domain_suffix(host: str, suffix: str) -> bool:
+    """按 Mihomo DomainTrie 的 `+.` 与单标签 `*` 语义匹配域名后缀。"""
+    host_labels = host.lower().rstrip(".").split(".")
+    pattern_labels = suffix.lower().split(".")
+    if len(host_labels) < len(pattern_labels):
+        return False
+    tail = host_labels[-len(pattern_labels):]
+    return all(pat == "*" or label == pat for label, pat in zip(tail, pattern_labels))
+
+
+def match_domain_ruleset(source: dict[str, list[str]], host: str) -> bool:
+    normalized = host.lower().rstrip(".")
+    if normalized in source.get("domain_set", []):
+        return True
+    if any(match_domain_suffix(normalized, suffix) for suffix in source.get("domain_suffix_set", [])):
+        return True
+    if any(keyword.lower() in normalized for keyword in source.get("domain_keyword_set", [])):
+        return True
+    if any(re.search(pattern, normalized) for pattern in source.get("domain_regex_set", [])):
+        return True
+    return False
+
+
+def match_ip_ruleset(source: dict[str, list[str]], address: str) -> bool:
+    ip = ipaddress.ip_address(address)
+    return any(ip in ipaddress.ip_network(cidr, strict=True) for cidr in source.get("ip_cidr_set", []))
+
+
+def validate_custom_rulesets() -> None:
+    """对核心自维护规则集执行正反样例回归断言，防止误改导致静默漏匹配或过度命中。"""
+    domain_cases: dict[str, tuple[list[str], list[str]]] = {
+        "AI-custom": (
+            [
+                "cdn.openaimerge.com",
+                "aiplatform.googleapis.com",
+                "us-central1-aiplatform.googleapis.com",
+                "europe-west4-aiplatform.googleapis.com",
+            ],
+            [
+                "sub.cdn.openaimerge.com",
+                "aiplatform.googleapis.com.evil.example",
+                "www.googleapis.com",
+                "bad_region-aiplatform.googleapis.com",
+            ],
+        ),
+        "UK-wifi-call": (
+            [
+                "epdg.epc.mnc010.mcc234.pub.3gppnetwork.org",
+                "epdg.epc.mnc001.mcc460.pub.3gppnetwork.org",
+                "epdg.ims.2degrees.net.nz",
+                "crl.t-mobile.com",
+                "a.entsrv-uk.vodafone.com",
+            ],
+            [
+                "www.vodafone.com",
+                "t-mobile.com",
+                "example.com",
+            ],
+        ),
+        "fakeip-filter-extra": (
+            [
+                "fcm.googleapis.com",
+                "android.apis.google.com",
+                "node.tail123.ts.net",
+                "nas.home.arpa",
+                "stun.twilio.com",
+                "eu.stun.twilio.com",
+                "turn.example.com",
+                "client.todesk.com",
+                "api.sunlogin.oray.com",
+                "1.0.168.192.in-addr.arpa",
+            ],
+            [
+                "www.google.com",
+                "googleapis.com",
+                "openai.com",
+                "stun.l.google.com",
+            ],
+        ),
+        "UK-banks": (
+            [
+                "monzo.com",
+                "app.monzo.com",
+                "www.hsbc.co.uk",
+                "online.lloydsbank.co.uk",
+                "www.chase.co.uk",
+                "api.revolut.com",
+            ],
+            [
+                "notmonzo.com",
+                "example.co.uk",
+            ],
+        ),
+        "Wise": (
+            [
+                "wise.com",
+                "api.wise.com",
+                "transferwise.com",
+                "online.ifastgb.com",
+            ],
+            [
+                "otherwise.com",
+                "ifast.com",
+            ],
+        ),
+        "Finance-custom": (
+            [
+                "www.klarna.com",
+                "app.trading212.com",
+                "lemonadefi.app.link",
+                "yonder.qover.com",
+            ],
+            [
+                "sub.yonder.qover.com",
+                "qover.com",
+                "example.com",
+            ],
+        ),
+    }
+
     rules_dir = ROOT / "rules"
-    artifacts = sorted(rules_dir.glob("*.mrs"))
-    missing = [mrs.name for mrs in artifacts if not (rules_dir / f"{mrs.stem}.yaml").is_file()]
-    if missing:
-        raise AssertionError(f"rule sets without a YAML source: {missing}")
-    print(f"PASS rule sources: {len(artifacts)} rule sets have a YAML source")
+    for ruleset, (must_match, must_not_match) in domain_cases.items():
+        source = build_uk_banks.load_source(rules_dir / f"{ruleset}.yaml")
+        for sample in must_match:
+            if not match_domain_ruleset(source, sample):
+                raise AssertionError(f"{ruleset}: expected domain sample {sample!r} to match")
+        for sample in must_not_match:
+            if match_domain_ruleset(source, sample):
+                raise AssertionError(f"{ruleset}: expected domain sample {sample!r} NOT to match")
+
+    ip_cases: dict[str, tuple[list[str], list[str]]] = {
+        "UK-wifi-call-ip": (["124.6.181.102"], ["124.6.181.103", "1.1.1.1"]),
+    }
+    for ruleset, (must_match, must_not_match) in ip_cases.items():
+        source = build_uk_banks.load_source(rules_dir / f"{ruleset}.yaml")
+        for sample in must_match:
+            if not match_ip_ruleset(source, sample):
+                raise AssertionError(f"{ruleset}: expected IP sample {sample!r} to match")
+        for sample in must_not_match:
+            if match_ip_ruleset(source, sample):
+                raise AssertionError(f"{ruleset}: expected IP sample {sample!r} NOT to match")
+
+    print(f"PASS custom ruleset regression: {len(domain_cases) + len(ip_cases)} rulesets verified")
+
+
+def check_rule_set_sources() -> None:
+    """每个规则产物都必须有同名 YAML 源，且所有 YAML 源与 classical side output 合法且同步。"""
+    rules_dir = ROOT / "rules"
+    try:
+        build_uk_banks.check_orphan_outputs()
+        rulesets = build_uk_banks.discover_rulesets()
+        for ruleset in rulesets:
+            source_path = rules_dir / f"{ruleset}.yaml"
+            source = build_uk_banks.load_source(source_path)
+            lines = build_uk_banks.payload_lines(source, source_path)
+            if lines and not (rules_dir / f"{ruleset}.mrs").is_file():
+                raise ValueError(f"{ruleset}.mrs is missing; build the rule set first")
+            build_uk_banks.check_side_outputs(ruleset, source)
+    except ValueError as error:
+        raise AssertionError(str(error)) from error
+    print(f"PASS rule sources: {len(rulesets)} rule sets validated with matching outputs")
 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Validate Clash rule-set configs")
     parser.add_argument("--check-urls", action="store_true", help="probe every remote MRS rule URL")
     parser.add_argument("--check-mihomo", action="store_true", help="test both templates with the installed Mihomo core")
+    parser.add_argument("--mihomo", default="mihomo", help="Mihomo executable path for --check-mihomo")
     args = parser.parse_args()
     check_public_boundary()
     check_rule_set_sources()
+    validate_custom_rulesets()
     for stem in PAIRS:
         validate_pair(stem)
         if args.check_mihomo:
-            validate_mihomo(stem)
+            validate_mihomo(stem, args.mihomo)
     if args.check_urls:
         check_remote_urls()
 
