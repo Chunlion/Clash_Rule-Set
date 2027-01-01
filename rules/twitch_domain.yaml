@@ -9,3 +9,6 @@ domain_suffix_set:
   - twitch.tv
   - twitchcdn.net
   - twitchsvc.net
+
+  # Twitch 官方活动站
+  - twitchcon.com

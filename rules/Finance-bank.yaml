@@ -1,0 +1,4 @@
+# 银行通用关键词兜底：仅在国内域名、国内 IP 及其他明确分流规则之后匹配。
+# 独立于 Finance-custom，避免 Egern 在前置金融规则中提前命中宽泛关键词。
+domain_keyword_set:
+- bank

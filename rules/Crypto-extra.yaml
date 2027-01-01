@@ -62,3 +62,22 @@ domain_suffix_set:
   - jup.ag
   # Cosmos
   - cosmos.network
+
+  # 钱包
+  - imtoken.com
+  - zengo.com
+  - bitbox.swiss
+  - ready.co
+  # DEX、跨链与 DeFi
+  - pancake.xyz
+  - sushi.com
+  - cow.fi
+  - pendle.finance
+  - lido.fi
+  - li.fi
+  - jumper.xyz
+  - across.to
+  - aerodrome.finance
+  - orca.so
+  - meteora.ag
+  - defillama.com

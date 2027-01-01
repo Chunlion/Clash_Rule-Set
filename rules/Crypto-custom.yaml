@@ -16,3 +16,17 @@ domain_suffix_set:
 - rainbow.me
 - alchemy.com
 - quicknode.com
+
+# 区块浏览器
+- lineascan.build
+- scrollscan.com
+- snowtrace.io
+- solana.fm
+- mempool.space
+- suiscan.xyz
+- tonviewer.com
+# RPC 与开发基础设施
+- helius.dev
+- ankr.com
+- tenderly.co
+- reown.com

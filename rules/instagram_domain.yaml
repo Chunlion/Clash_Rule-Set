@@ -4,3 +4,11 @@ domain_suffix_set:
   - cdninstagram.com
   - instagr.am
   - instagram.com
+
+  # Instagram 官方短链与媒体域名
+  - ig.me
+  - igcdn.com
+
+domain_set:
+  # Instagram 专用消息接口
+  - chat-e2ee-ig.facebook.com

@@ -33,6 +33,7 @@ MUTUALLY_EXCLUSIVE_RULESET_PAIRS = (
     ("Direct-custom", "Proxy-custom"),
     ("Direct-custom", "Finance-custom"),
     ("Direct-custom", "UK-banks"),
+    ("Direct-custom", "Finance-bank"),
     ("Direct-custom", "Wise"),
     ("Direct-custom", "Apple-location-reject"),
 )

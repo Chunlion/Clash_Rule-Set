@@ -361,7 +361,7 @@ Fake-IP 过滤已收敛为**单一真源**：四份公开模板的 `fake-ip-filt
    - 所有 `include-all` 动态组排除 `direct` 出站，避免全局测速误选直连；订阅信息节点过滤补充获取、版本、官址、已用、联系、说明、教程、关注等常见标签。
 9. 规则集构建修复与关键字拆分
    - 修复构建脚本对 `behavior: domain` 文本格式的误用：此前产出的 5 个 MRS（VoWiFi / Instagram / LINE / Twitch / WhatsApp）整集静默失效，域名规则从未命中；现已重建并经运行判决确认恢复。
-   - `domain_keyword_set` 与 `domain_regex_set` 分别输出为独立的 `*-keyword-mihomo.yaml` / `*-regex-mihomo.yaml`（classical YAML provider），不混入 domain 载荷，仅保留无法穷举的 VoWiFi 漫游 ePDG（`epdg.`）关键字与 AI 正则；Instagram / Twitch / WhatsApp 改由各自域名后缀集精确匹配，减少宽泛关键字误杀。
+   - `domain_keyword_set` 与 `domain_regex_set` 分别输出为独立的 `*-keyword-mihomo.yaml` / `*-regex-mihomo.yaml`（classical YAML provider），不混入 domain 载荷，仅保留无法穷举的银行兜底关键词（`bank`）、VoWiFi 漫游 ePDG（`epdg.`）关键字与 AI 正则；Instagram / Twitch / WhatsApp 改由各自域名后缀集精确匹配，减少宽泛关键字误杀。
 
 </details>
 

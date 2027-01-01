@@ -9,3 +9,6 @@ domain_suffix_set:
   - linecorp.com
   - naver.jp
   - nhncorp.jp
+
+  # LINE 官方账号与应用服务
+  - line.biz

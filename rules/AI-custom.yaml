@@ -2,3 +2,16 @@ domain_set:
 - cdn.openaimerge.com
 domain_regex_set:
 - ^(?:[a-z0-9-]+-)?aiplatform\.googleapis\.com$
+
+domain_suffix_set:
+# 补充上游未收录的 AI 服务
+- replicate.com
+- together.ai
+- fal.ai
+- fireworks.ai
+- runway.com
+- ideogram.ai
+- heygen.com
+- genspark.ai
+- pika.art
+- leonardo.ai

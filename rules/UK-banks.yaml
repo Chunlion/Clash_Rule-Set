@@ -321,3 +321,12 @@ domain_suffix_set:
   - westbrom.co.uk
   # Yorkshire
   - ybs.co.uk
+
+  # 英国银行与信用卡品牌补充域名
+  - monzo.co.uk
+  - revolut.me
+  - virginmoney.co.uk
+  - mbna.co.uk
+  - capitalone.co.uk
+  - countingup.com
+  - anna.money

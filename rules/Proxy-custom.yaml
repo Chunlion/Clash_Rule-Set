@@ -1,2 +1,6 @@
 domain_suffix_set:
 - login.tailscale.com
+
+# Tailscale 控制面与官方安装包
+- controlplane.tailscale.com
+- pkgs.tailscale.com

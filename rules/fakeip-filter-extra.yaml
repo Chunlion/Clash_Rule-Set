@@ -32,6 +32,14 @@ domain_set:
   - fcm-xmpp.googleapis.com
   - iid.googleapis.com
   - time-ios.apple.com        # iOS 时间同步
+
+  # Web 推送与网络连通性探测
+  - updates.push.services.mozilla.com
+  - connectivitycheck.gstatic.com
+  - connectivitycheck.android.com
+  - captive.apple.com
+  - detectportal.firefox.com
+
 domain_suffix_set:
   - ts.net                    # Tailscale MagicDNS
   - lan                       # 局域网：路由器、NAS、打印机
@@ -56,3 +64,6 @@ domain_suffix_set:
   - raylink.live              # RayLink
   - asklink.com               # 连连控
   - os-os.com                 # 无界趣连
+
+  # 远程桌面打洞
+  - rustdesk.com

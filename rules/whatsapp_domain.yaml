@@ -7,3 +7,6 @@ domain_suffix_set:
   - whatsapp.biz
   - whatsapp.com
   - whatsapp.net
+
+  # WhatsApp 官方短链
+  - wa.me
