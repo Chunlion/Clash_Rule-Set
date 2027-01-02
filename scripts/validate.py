@@ -528,7 +528,7 @@ def validate_pair(stem: str) -> None:
                 group.get("interval") != 120
                 or group.get("timeout") != 2000
                 or group.get("max-failed-times") != 1
-                or group.get("tolerance") != 30
+                or group.get("tolerance") != 50
                 or group.get("lazy") is not True
             ):
                 raise AssertionError(f"{stem}: url-test settings mismatch")

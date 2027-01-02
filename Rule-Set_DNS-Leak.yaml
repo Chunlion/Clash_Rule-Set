@@ -10,12 +10,12 @@ Anchor_PR: &Anchor_PR {type: http, interval: 86400, proxy: DIRECT, health-check:
 # ② 出站锚点
 Anchor_OB: &Anchor_OB {type: select, default-selected: 一键代理, proxies: [一键代理, 全局均衡, 家宽节点, 香港手动, 日本手动, 澳门手动, 台湾手动, 韩国手动, 新加坡手动, 美国手动, 欧洲手动, 香港自动, 日本自动, 澳门自动, 台湾自动, 韩国自动, 新加坡自动, 美国自动, 欧洲自动, 香港故转, 日本故转, 澳门故转, 台湾故转, 韩国故转, 新加坡故转, 美国故转, 欧洲故转, 其他手动]}
 Anchor_SP: &Anchor_SP {type: select, default-selected: 一键代理, proxies: [一键代理, 全局均衡, 家宽节点, 香港手动, 日本手动, 澳门手动, 台湾手动, 韩国手动, 新加坡手动, 美国手动, 欧洲手动, 香港自动, 日本自动, 澳门自动, 台湾自动, 韩国自动, 新加坡自动, 美国自动, 欧洲自动, 香港故转, 日本故转, 澳门故转, 台湾故转, 韩国故转, 新加坡故转, 美国故转, 欧洲故转, 其他手动, DIRECT]}
-Anchor_AI: &Anchor_AI {type: select, default-selected: 家宽节点, proxies: [家宽节点, 美国手动, 一键代理, 全局均衡, 香港手动, 日本手动, 澳门手动, 台湾手动, 韩国手动, 新加坡手动, 欧洲手动, 香港自动, 日本自动, 澳门自动, 台湾自动, 韩国自动, 新加坡自动, 美国自动, 欧洲自动, 香港故转, 日本故转, 澳门故转, 台湾故转, 韩国故转, 新加坡故转, 美国故转, 欧洲故转, 其他手动]}
+Anchor_AI: &Anchor_AI {type: select, default-selected: AI备用, proxies: [AI备用, 家宽节点, 美国手动, 一键代理, 全局均衡, 香港手动, 日本手动, 澳门手动, 台湾手动, 韩国手动, 新加坡手动, 欧洲手动, 香港自动, 日本自动, 澳门自动, 台湾自动, 韩国自动, 新加坡自动, 美国自动, 欧洲自动, 香港故转, 日本故转, 澳门故转, 台湾故转, 韩国故转, 新加坡故转, 美国故转, 欧洲故转, 其他手动]}
 Anchor_UK: &Anchor_UK {type: select, default-selected: 欧洲手动, proxies: [欧洲手动, 美国手动, 一键代理, 其他手动]}
 # ③ 策略锚点
 Anchor_HS: &Anchor_HS {type: select, empty-fallback: REJECT, include-all: true, exclude-type: direct}
 Anchor_FB: &Anchor_FB {type: fallback, empty-fallback: REJECT, expected-status: 204, url: 'https://www.google.com/generate_204', interval: 30, lazy: true, timeout: 2000, max-failed-times: 1, hidden: true}
-Anchor_UT: &Anchor_UT {type: url-test, empty-fallback: REJECT, expected-status: 204, url: 'https://www.google.com/generate_204', interval: 120, lazy: true, tolerance: 30, timeout: 2000, max-failed-times: 1, hidden: true, include-all: true, exclude-type: direct}
+Anchor_UT: &Anchor_UT {type: url-test, empty-fallback: REJECT, expected-status: 204, url: 'https://www.google.com/generate_204', interval: 120, lazy: true, tolerance: 50, timeout: 2000, max-failed-times: 1, hidden: true, include-all: true, exclude-type: direct}
 Anchor_LB: &Anchor_LB {type: load-balance, strategy: sticky-sessions, empty-fallback: REJECT, expected-status: 204, url: 'https://www.google.com/generate_204', interval: 180, lazy: true, timeout: 2000, max-failed-times: 2, hidden: true, include-all: true, exclude-type: direct}
 # ④ 规则锚点
 Anchor_DN: &Anchor_DN {type: http, interval: 86400, size-limit: 8388608, proxy: 一键代理, behavior: domain, format: mrs}
@@ -170,8 +170,8 @@ dns:
     - https://doh.pub/dns-query                                         # 节点解析  腾讯 DoH，作为代理节点域名解析备用
 
   direct-nameserver:
-    - 223.5.5.5                                                         # 直连解析  直连域名使用国内 DNS 重新解析
-    - 119.29.29.29                                                      # 直连解析  直连域名备用 DNS
+    - https://223.5.5.5/dns-query                                       # 直连解析  直连域名使用国内加密 DNS 重新解析
+    - https://1.12.12.12/dns-query                                      # 直连解析  直连域名备用加密 DNS
 
   direct-nameserver-follow-policy: true                                 # 策略跟随  直连解析时遵循 nameserver-policy
 
@@ -179,9 +179,14 @@ dns:
     "+.3gppnetwork.org": ["https://1.1.1.1/dns-query#VoWiFi", "https://8.8.8.8/dns-query#VoWiFi"]  # 策略解析  VoWiFi ePDG 域名经 VoWiFi 节点纯 IP DoH 解析真实 IP
     "rule-set:vowifi": ["https://1.1.1.1/dns-query#VoWiFi", "https://8.8.8.8/dns-query#VoWiFi"]    # 策略解析  VoWiFi 规则集域名经 VoWiFi 节点纯 IP DoH 解析真实 IP
     "rule-set:vowifi_keyword": ["https://1.1.1.1/dns-query#VoWiFi", "https://8.8.8.8/dns-query#VoWiFi"]    # 策略解析  ePDG 网关
-    "rule-set:add_direct_domain": [223.5.5.5, 119.29.29.29]             # 策略解析  自定义直连域名使用国内 DNS
-    "rule-set:cn_domain": [223.5.5.5, 119.29.29.29]                     # 策略解析  国内域名使用国内 DNS
-    "rule-set:private_domain": [223.5.5.5, 119.29.29.29]                # 策略解析  私有域名使用国内 DNS
+    "rule-set:private_domain": ["dhcp://system"]                        # 策略解析  私有域名使用本地网络解析，避免公网 DNS 返回 NXDOMAIN
+    "rule-set:add_direct_domain": ["https://223.5.5.5/dns-query", "https://1.12.12.12/dns-query"]  # 策略解析  自定义直连域名使用国内加密 DNS
+    "rule-set:cn_domain": ["https://223.5.5.5/dns-query", "https://1.12.12.12/dns-query"]  # 策略解析  国内域名使用国内加密 DNS
+    "rule-set:apple_cn": ["https://223.5.5.5/dns-query", "https://1.12.12.12/dns-query"]  # 策略解析  Apple 中国域名使用国内加密 DNS
+    "rule-set:microsoft_cn": ["https://223.5.5.5/dns-query", "https://1.12.12.12/dns-query"]  # 策略解析  Microsoft 中国域名使用国内加密 DNS
+    "rule-set:games_cn_domain": ["https://223.5.5.5/dns-query", "https://1.12.12.12/dns-query"]  # 策略解析  国内游戏域名使用国内加密 DNS
+    "rule-set:douyin_domain": ["https://223.5.5.5/dns-query", "https://1.12.12.12/dns-query"]  # 策略解析  抖音域名使用国内加密 DNS
+    "+.ntp.org,+.msftconnecttest.com,+.msftncsi.com": ["https://223.5.5.5/dns-query", "https://1.12.12.12/dns-query"]  # 策略解析  Fake-IP 过滤中的 NTP 与连通性探测域名使用国内加密 DNS
     "rule-set:google_fcm": ["https://1.1.1.1/dns-query#Google", "https://1.0.0.1/dns-query#Google"]  # 策略解析  FCM 长连接域名经 Google 代理纯 IP DoH 解析真实 IP
     "fcm.googleapis.com,fcm-xmpp.googleapis.com,iid.googleapis.com,firebaseinstallations.googleapis.com,device-provisioning.googleapis.com,android.apis.google.com,lh3.googleusercontent.com": ["https://1.1.1.1/dns-query#Google", "https://1.0.0.1/dns-query#Google"]  # 策略解析  FCM 服务、设备预配与扩展图标域名经 Google 代理纯 IP DoH 解析真实 IP
 
@@ -196,7 +201,7 @@ dns:
 # ※※※※※※※※※※※※※※※ 代理策略组 ※※※※※※※※※※※※※※※
 # 策略组（按服务分组）
 proxy-groups:
-  - {name: 一键代理, type: select, default-selected: 全局均衡, proxies: [全局均衡, 家宽节点, 香港手动, 日本手动, 澳门手动, 台湾手动, 韩国手动, 新加坡手动, 美国手动, 欧洲手动, 香港自动, 日本自动, 澳门自动, 台湾自动, 韩国自动, 新加坡自动, 美国自动, 欧洲自动, 香港故转, 日本故转, 澳门故转, 台湾故转, 韩国故转, 新加坡故转, 美国故转, 欧洲故转, 其他手动],             icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Rocket.png}
+  - {name: 一键代理, type: select, default-selected: 香港故转, proxies: [香港故转, 全局均衡, 家宽节点, 香港手动, 日本手动, 澳门手动, 台湾手动, 韩国手动, 新加坡手动, 美国手动, 欧洲手动, 香港自动, 日本自动, 澳门自动, 台湾自动, 韩国自动, 新加坡自动, 美国自动, 欧洲自动, 日本故转, 澳门故转, 台湾故转, 韩国故转, 新加坡故转, 美国故转, 欧洲故转, 其他手动],             icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Rocket.png}
   - {name: Streaming, <<: *Anchor_OB, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/YouTube.png}
   - {name: GitHub,    <<: *Anchor_OB, icon: https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/04ProxySoft/github(1).png}
   - {name: Google,    <<: *Anchor_OB, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Google_Search.png}
@@ -219,6 +224,7 @@ proxy-groups:
 
   # 家宽组
   - {name: 家宽节点,   <<: *Anchor_HS, filter: *Anchor_HOME, icon: https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/05icon/home.png}
+  - {name: AI备用,     <<: *Anchor_FB, proxies: [家宽节点, 美国故转, 一键代理]}
 
   # 香港组
   - {name: 香港故转,   <<: *Anchor_FB, proxies: [香港手动, 香港自动], icon: https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/01Country/Hongkong(3).png}

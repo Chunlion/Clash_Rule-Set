@@ -36,8 +36,8 @@
 | Bettbox，已有机场订阅 | 完整 / Lite | **JS** | 通过脚本覆写原订阅 |
 | Clash Verge Rev，已有机场订阅 | 完整 / Lite | **JS** | 使用 Script 覆写 |
 | OpenWrt / Nikki / FlClash | 完整 / Lite | **YAML** | 直接导入完整配置 |
-| 需要精细服务分流 | **完整** | YAML / JS | 43 个策略组，服务分类更细 |
-| 节点多或设备资源有限 | **Lite** | YAML / JS | 24 个策略组，规则源更少 |
+| 需要精细服务分流 | **完整** | YAML / JS | 44 个策略组，服务分类更细 |
+| 节点多或设备资源有限 | **Lite** | YAML / JS | 25 个策略组，规则源更少 |
 
 <details>
 <summary><strong>📦 展开查看项目文件说明</strong></summary>
@@ -143,7 +143,7 @@ https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak
 | 控制面板     | Zashboard     | external-ui-url 已预置     |
 | NTP          | 30 分钟       | 内核校时，默认不写系统时间 |
 | Fallback 检测 | 30 秒 / 1 次（lazy） | 按需探测，2000ms 超时，最快切换不可用节点 |
-| URL-Test 检测 | 120 秒 / 容差 30 ms / 1 次（lazy） | 失败即重测，新节点至少快 30 ms 才切换 |
+| URL-Test 检测 | 120 秒 / 容差 50 ms / 1 次（lazy） | 失败即重测，新节点至少快 50 ms 才切换 |
 | 测速状态     | HTTP 204      | 仅 204 响应视为可用节点    |
 | 空节点回退   | REJECT        | 动态节点组为空时自动拒绝   |
 | 规则源更新   | 一键代理      | 远程规则集通过代理下载     |
@@ -155,7 +155,7 @@ https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak
 
 | 对比项 | 🚀 完整版 | ⚡ Lite 版 |
 | :-- | :--: | :--: |
-| 策略组数量 | **43** | **24** |
+| 策略组数量 | **44** | **25** |
 | 服务策略组 | 16 | 12 |
 | 地区模式 | 手动 + 自动 + 故转 | 单一地区选择组 |
 | 全局均衡 | ✅ | — |
@@ -167,6 +167,8 @@ https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak
 
 > [!NOTE]
 > 规则表以 `MATCH,兜底流量` 收尾：未命中国内域名、国内 IP 及各项服务规则的流量，统一由「🧰 兜底流量」组决定走代理还是直连。想让全部剩余流量强制走代理，把该组设为「一键代理」即可。
+>
+> 完整版「一键代理」默认「香港故转」，「全局均衡」仍可手动选择。两份模板的「AI Services」默认隐藏组「AI备用」：先试家宽节点，没有家宽时再试美国组，最后回到「一键代理」。PayPal、Crypto、VoWiFi 仍保持原来的地区默认。
 
 ### ⚡ Lite 版分流界面
 
@@ -193,7 +195,7 @@ https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak
 
 | 📌 特征维度 | 🚀 完整版 | ⚡ Lite 版 |
 | :-- | :--: | :--: |
-| 🧩 策略组数量 | 43 | 24 |
+| 🧩 策略组数量 | 44 | 25 |
 | 🌐 服务策略组数量 | 16 | 12 |
 | 🗺️ 区域分组形态 | ✋ 手动 + ⚡ 自动 + 🔁 故转 | 📍 节点 |
 | ⚡ 全局最优 | ❌ | ✅ |
@@ -269,13 +271,14 @@ https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak
 
 - `default-nameserver：223.5.5.5、119.29.29.29`
 - `proxy-server-nameserver：https://dns.alidns.com/dns-query、https://doh.pub/dns-query`
-- `direct-nameserver：223.5.5.5、119.29.29.29`
-- `nameserver：https://1.1.1.1/dns-query#一键代理、https://8.8.8.8/dns-query#一键代理`（纯 IP DoH 走代理，国内与私网由 `nameserver-policy` 定向到国内 DNS）
+- `direct-nameserver：https://223.5.5.5/dns-query、https://1.12.12.12/dns-query`
+- `nameserver：https://1.1.1.1/dns-query#一键代理、https://8.8.8.8/dns-query#一键代理`（纯 IP DoH 走代理，国内域名由 `nameserver-policy` 定向到国内加密 DNS，私有域名走本地解析）
 - `use-hosts` 与 `use-system-hosts` 均开启，配置内映射和系统 hosts 同时生效。
 
 ### 4️⃣ nameserver-policy 精细化
 
-- 国内与私网规则集（`rule-set:add_direct_domain`、`rule-set:cn_domain`、`rule-set:private_domain`）定向到国内 DNS，减少直连域名走远端解析的概率。
+- 私有规则集（`rule-set:private_domain`）定向到 `dhcp://system`。当前 Mihomo 将它视为 `system`，用于解析 `*.lan` / `*.home.arpa` 等局域网名；不附加公网 DNS，避免并发查询时公网 NXDOMAIN 抢先返回。
+- 国内规则集（`rule-set:add_direct_domain`、`rule-set:cn_domain`，以及各模板已定义的 Apple / Microsoft / 游戏 / 抖音国内域名集）和 Fake-IP 过滤中的 `+.ntp.org`、`+.msftconnecttest.com`、`+.msftncsi.com` 定向到国内纯 IP DoH，减少直连域名走远端解析的概率。
 - VoWiFi（`+.3gppnetwork.org`、`rule-set:vowifi`、`rule-set:vowifi_keyword`）与 Google FCM / 预配域名（`rule-set:google_fcm` 及 7 个精确域名）经对应策略组的纯 IP DoH 解析真实 IP。
 
 ### 5️⃣ fake-ip-filter 增强
@@ -333,7 +336,7 @@ Fake-IP 过滤已收敛为**单一真源**：四份公开模板的 `fake-ip-filt
 2. Emby 双通道规则
    - 同时使用 `emby_domain` 与 `emby_ip`，提升命中率。
 3. DNS 策略增强
-   - `nameserver-policy` 统一使用 `rule-set:add_direct_domain` / `cn_domain` / `private_domain` 走国内 DNS，并为 VoWiFi 与 Google FCM 绑定纯 IP DoH 策略解析。
+   - `nameserver-policy` 将 `private_domain` 交给本地解析，国内直连域名集走纯 IP 国内 DoH，并为 VoWiFi 与 Google FCM 绑定纯 IP DoH 策略解析。
    - `fake-ip-filter` 收敛为单一真源：公开模板只保留八条 `rule-set:` 引用（含 `google_fcm`），手工条目全部集中在 `rules/fakeip-filter-extra.yaml`（FCM API/APNs/home.arpa/lan/local/ntp/stun/turn/反向解析/连通性探测），被外部集覆盖的冗余项已核删；validate.py 禁止内联条目回流。
    - `proxy-server-nameserver` 升级使用 `DoH (alidns 和 doh.pub)`。
    - JS 覆写会保留订阅中非公共的私有 DNS，以及与实际节点服务器域名及其 hosts 别名匹配的 hosts 和 DNS policy，避免覆写后节点域名失效。
@@ -341,7 +344,7 @@ Fake-IP 过滤已收敛为**单一真源**：四份公开模板的 `fake-ip-filt
    - 不启用额外的 `fallback` / `fallback-filter` 解析回退。
 4. 测速与直连优化
    - 测试链接统一使用 `https://www.google.com/generate_204`，仅 HTTP 204 响应视为可用，减少劫持页误判。
-   - 动态节点组、Fallback 与 URL-Test 组无可用节点时使用 `REJECT`，不自动改走其他节点。
+   - 动态节点组、Fallback 与 URL-Test 组无可用节点时使用 `REJECT`。地区故转组仍只在本地区内切换；「AI备用」会在家宽、美国组和「一键代理」之间按顺序回退。
    - 修正了 `add_direct_domain`（直连域名）的规则层级，确保其优先级高于 `geolocation-!cn`。
 5. 规则源优化
    - 完整版与 Lite 版的 MetaCubeX 规则源统一走 `cdn.jsdelivr.net`；本仓库自定义规则集走 GitHub Raw，Release 附件保留原地址，广告规则使用 anti-AD 官方地址。
