@@ -221,7 +221,7 @@ proxy-groups:
 # 策略组（按区域分组）
   # 全局均衡组
   - {name: 全局均衡, <<: *Anchor_LB}
-  - {name: 默认故转, <<: *Anchor_FB, proxies: [香港故转, 日本故转, 新加坡故转, 台湾故转, 澳门故转, 韩国故转, 美国故转, 欧洲故转, 全局均衡]}
+  - {name: 默认故转, <<: *Anchor_FB, proxies: [香港故转, 日本故转, 新加坡故转, 台湾故转, 澳门故转, 韩国故转, 美国故转, 欧洲故转, 其他手动]}
 
   # 家宽组
   - {name: 家宽节点,   <<: *Anchor_HS, filter: *Anchor_HOME, icon: https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/05icon/home.png}
