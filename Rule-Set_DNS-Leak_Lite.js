@@ -148,8 +148,8 @@ const GENERATED_CONFIG = {
       "https://doh.pub/dns-query"
     ],
     "direct-nameserver": [
-      "223.5.5.5",
-      "119.29.29.29"
+      "https://223.5.5.5/dns-query",
+      "https://1.12.12.12/dns-query"
     ],
     "direct-nameserver-follow-policy": true,
     "nameserver-policy": {
@@ -165,17 +165,36 @@ const GENERATED_CONFIG = {
         "https://1.1.1.1/dns-query#VoWiFi",
         "https://8.8.8.8/dns-query#VoWiFi"
       ],
+      "rule-set:private_domain": [
+        "dhcp://system"
+      ],
       "rule-set:add_direct_domain": [
-        "223.5.5.5",
-        "119.29.29.29"
+        "https://223.5.5.5/dns-query",
+        "https://1.12.12.12/dns-query"
       ],
       "rule-set:cn_domain": [
-        "223.5.5.5",
-        "119.29.29.29"
+        "https://223.5.5.5/dns-query",
+        "https://1.12.12.12/dns-query"
       ],
-      "rule-set:private_domain": [
-        "223.5.5.5",
-        "119.29.29.29"
+      "rule-set:apple_cn_domain": [
+        "https://223.5.5.5/dns-query",
+        "https://1.12.12.12/dns-query"
+      ],
+      "rule-set:microsoft_cn_domain": [
+        "https://223.5.5.5/dns-query",
+        "https://1.12.12.12/dns-query"
+      ],
+      "rule-set:games_cn_domain": [
+        "https://223.5.5.5/dns-query",
+        "https://1.12.12.12/dns-query"
+      ],
+      "rule-set:douyin_domain": [
+        "https://223.5.5.5/dns-query",
+        "https://1.12.12.12/dns-query"
+      ],
+      "+.ntp.org,+.msftconnecttest.com,+.msftncsi.com": [
+        "https://223.5.5.5/dns-query",
+        "https://1.12.12.12/dns-query"
       ],
       "rule-set:google_fcm": [
         "https://1.1.1.1/dns-query#Google",
@@ -299,8 +318,9 @@ const GENERATED_CONFIG = {
     },
     {
       "type": "select",
-      "default-selected": "家宽节点",
+      "default-selected": "AI备用",
       "proxies": [
+        "AI备用",
         "家宽节点",
         "美国节点",
         "一键代理",
@@ -436,7 +456,7 @@ const GENERATED_CONFIG = {
       "url": "https://www.google.com/generate_204",
       "interval": 120,
       "lazy": true,
-      "tolerance": 30,
+      "tolerance": 50,
       "timeout": 2000,
       "max-failed-times": 1,
       "hidden": true,
@@ -476,6 +496,23 @@ const GENERATED_CONFIG = {
       "name": "家宽节点",
       "filter": "^(?i)(?=.*(家宽|家寬|🏠|家庭宽带|家庭寬頻|家用|居家|家庭网络|家庭網絡|\\bFTTP\\b|\\bDSL\\b|\\bHome[-_ ]?(?:IP|ISP|Net)\\b|宽带|寬頻|住宅|民宅|商宽|商寬|\\bResident(?:ial)?\\b|\\bHome\\b|\\bISP\\b|\\bBroadband\\b|\\bFTTH\\b)).*$",
       "icon": "https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/05icon/home.png"
+    },
+    {
+      "type": "fallback",
+      "empty-fallback": "REJECT",
+      "expected-status": 204,
+      "url": "https://www.google.com/generate_204",
+      "interval": 30,
+      "lazy": true,
+      "timeout": 2000,
+      "max-failed-times": 1,
+      "hidden": true,
+      "name": "AI备用",
+      "proxies": [
+        "家宽节点",
+        "美国节点",
+        "一键代理"
+      ]
     },
     {
       "type": "select",

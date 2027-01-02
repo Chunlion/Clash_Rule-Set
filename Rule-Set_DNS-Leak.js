@@ -148,8 +148,8 @@ const GENERATED_CONFIG = {
       "https://doh.pub/dns-query"
     ],
     "direct-nameserver": [
-      "223.5.5.5",
-      "119.29.29.29"
+      "https://223.5.5.5/dns-query",
+      "https://1.12.12.12/dns-query"
     ],
     "direct-nameserver-follow-policy": true,
     "nameserver-policy": {
@@ -165,17 +165,36 @@ const GENERATED_CONFIG = {
         "https://1.1.1.1/dns-query#VoWiFi",
         "https://8.8.8.8/dns-query#VoWiFi"
       ],
+      "rule-set:private_domain": [
+        "dhcp://system"
+      ],
       "rule-set:add_direct_domain": [
-        "223.5.5.5",
-        "119.29.29.29"
+        "https://223.5.5.5/dns-query",
+        "https://1.12.12.12/dns-query"
       ],
       "rule-set:cn_domain": [
-        "223.5.5.5",
-        "119.29.29.29"
+        "https://223.5.5.5/dns-query",
+        "https://1.12.12.12/dns-query"
       ],
-      "rule-set:private_domain": [
-        "223.5.5.5",
-        "119.29.29.29"
+      "rule-set:apple_cn": [
+        "https://223.5.5.5/dns-query",
+        "https://1.12.12.12/dns-query"
+      ],
+      "rule-set:microsoft_cn": [
+        "https://223.5.5.5/dns-query",
+        "https://1.12.12.12/dns-query"
+      ],
+      "rule-set:games_cn_domain": [
+        "https://223.5.5.5/dns-query",
+        "https://1.12.12.12/dns-query"
+      ],
+      "rule-set:douyin_domain": [
+        "https://223.5.5.5/dns-query",
+        "https://1.12.12.12/dns-query"
+      ],
+      "+.ntp.org,+.msftconnecttest.com,+.msftncsi.com": [
+        "https://223.5.5.5/dns-query",
+        "https://1.12.12.12/dns-query"
       ],
       "rule-set:google_fcm": [
         "https://1.1.1.1/dns-query#Google",
@@ -195,8 +214,9 @@ const GENERATED_CONFIG = {
     {
       "name": "一键代理",
       "type": "select",
-      "default-selected": "全局均衡",
+      "default-selected": "香港故转",
       "proxies": [
+        "香港故转",
         "全局均衡",
         "家宽节点",
         "香港手动",
@@ -215,7 +235,6 @@ const GENERATED_CONFIG = {
         "新加坡自动",
         "美国自动",
         "欧洲自动",
-        "香港故转",
         "日本故转",
         "澳门故转",
         "台湾故转",
@@ -337,8 +356,9 @@ const GENERATED_CONFIG = {
     },
     {
       "type": "select",
-      "default-selected": "家宽节点",
+      "default-selected": "AI备用",
       "proxies": [
+        "AI备用",
         "家宽节点",
         "美国手动",
         "一键代理",
@@ -772,6 +792,23 @@ const GENERATED_CONFIG = {
       "timeout": 2000,
       "max-failed-times": 1,
       "hidden": true,
+      "name": "AI备用",
+      "proxies": [
+        "家宽节点",
+        "美国故转",
+        "一键代理"
+      ]
+    },
+    {
+      "type": "fallback",
+      "empty-fallback": "REJECT",
+      "expected-status": 204,
+      "url": "https://www.google.com/generate_204",
+      "interval": 30,
+      "lazy": true,
+      "timeout": 2000,
+      "max-failed-times": 1,
+      "hidden": true,
       "name": "香港故转",
       "proxies": [
         "香港手动",
@@ -795,7 +832,7 @@ const GENERATED_CONFIG = {
       "url": "https://www.google.com/generate_204",
       "interval": 120,
       "lazy": true,
-      "tolerance": 30,
+      "tolerance": 50,
       "timeout": 2000,
       "max-failed-times": 1,
       "hidden": true,
@@ -838,7 +875,7 @@ const GENERATED_CONFIG = {
       "url": "https://www.google.com/generate_204",
       "interval": 120,
       "lazy": true,
-      "tolerance": 30,
+      "tolerance": 50,
       "timeout": 2000,
       "max-failed-times": 1,
       "hidden": true,
@@ -881,7 +918,7 @@ const GENERATED_CONFIG = {
       "url": "https://www.google.com/generate_204",
       "interval": 120,
       "lazy": true,
-      "tolerance": 30,
+      "tolerance": 50,
       "timeout": 2000,
       "max-failed-times": 1,
       "hidden": true,
@@ -924,7 +961,7 @@ const GENERATED_CONFIG = {
       "url": "https://www.google.com/generate_204",
       "interval": 120,
       "lazy": true,
-      "tolerance": 30,
+      "tolerance": 50,
       "timeout": 2000,
       "max-failed-times": 1,
       "hidden": true,
@@ -967,7 +1004,7 @@ const GENERATED_CONFIG = {
       "url": "https://www.google.com/generate_204",
       "interval": 120,
       "lazy": true,
-      "tolerance": 30,
+      "tolerance": 50,
       "timeout": 2000,
       "max-failed-times": 1,
       "hidden": true,
@@ -1010,7 +1047,7 @@ const GENERATED_CONFIG = {
       "url": "https://www.google.com/generate_204",
       "interval": 120,
       "lazy": true,
-      "tolerance": 30,
+      "tolerance": 50,
       "timeout": 2000,
       "max-failed-times": 1,
       "hidden": true,
@@ -1053,7 +1090,7 @@ const GENERATED_CONFIG = {
       "url": "https://www.google.com/generate_204",
       "interval": 120,
       "lazy": true,
-      "tolerance": 30,
+      "tolerance": 50,
       "timeout": 2000,
       "max-failed-times": 1,
       "hidden": true,
@@ -1096,7 +1133,7 @@ const GENERATED_CONFIG = {
       "url": "https://www.google.com/generate_204",
       "interval": 120,
       "lazy": true,
-      "tolerance": 30,
+      "tolerance": 50,
       "timeout": 2000,
       "max-failed-times": 1,
       "hidden": true,
