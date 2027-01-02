@@ -1,5 +1,5 @@
 # Instagram 域名。
-# 修改后运行 scripts/build_uk_banks.py --ruleset instagram_domain 重新生成 MRS。
+# 修改后运行 scripts/build_rules.py --ruleset instagram_domain 重新生成 MRS。
 domain_suffix_set:
   - cdninstagram.com
   - instagr.am

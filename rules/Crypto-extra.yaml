@@ -1,6 +1,6 @@
 # 加密货币补充：核对官网与官方 API 文档后，补充主规则遗漏的地区站和钱包域名。
 # 域名后缀包含子域名；不添加共享 CDN 的整个根域名。
-# 修改后运行 scripts/build_uk_banks.py --ruleset Crypto-extra。
+# 修改后运行 scripts/build_rules.py --ruleset Crypto-extra。
 domain_suffix_set:
   # Bybit 地区站：https://bybit-exchange.github.io/docs/v5/guide
   - bybit.eu

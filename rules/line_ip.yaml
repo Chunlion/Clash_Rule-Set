@@ -1,5 +1,5 @@
 # LINE 服务端地址段。
-# 修改后运行 scripts/build_uk_banks.py --ruleset line_ip 重新生成 MRS。
+# 修改后运行 scripts/build_rules.py --ruleset line_ip 重新生成 MRS。
 ip_cidr_set:
   - 103.2.28.0/22
   - 119.235.224.0/21

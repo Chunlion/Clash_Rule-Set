@@ -48,7 +48,7 @@
 | `Rule-Set_DNS-Leak.js` | 完整 JS | 为已有订阅注入完整策略与规则 |
 | `Rule-Set_DNS-Leak_Lite.yaml` | Lite YAML | 保留核心 DNS、防泄露和常用服务分流 |
 | `Rule-Set_DNS-Leak_Lite.js` | Lite JS | 轻量覆写，适合节点较多或低资源设备 |
-| `rules/*.yaml` | 规则源 | 唯一可编辑的规则定义，支持 `domain_set` / `domain_suffix_set` / `domain_keyword_set` / `domain_regex_set` / `ip_cidr_set` |
+| `rules/*.yaml` | 规则源 | 唯一可编辑的规则定义（含公开模板引用的规则集，以及 `Crypto-custom` / `Wise` / `Direct-custom` / `Proxy-custom` / `Apple-location-reject` 等可选细粒度规则集），支持 `domain_set` / `domain_suffix_set` / `domain_keyword_set` / `domain_regex_set` / `ip_cidr_set` |
 | `rules/*.mrs` | 规则产物 | 由同名 YAML 编译生成，供 Mihomo 引用 |
 | `rules/*-{keyword,regex}-mihomo.yaml` | 古典规则产物 | `domain_keyword_set` / `domain_regex_set` 的编译结果；无法编入 MRS，由配置以 `behavior: classical, format: yaml` 引用 |
 
@@ -104,7 +104,7 @@ https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak
 
 ### 规则构建与镜像前缀
 
-- 规则源统一由 `scripts/build_rules.py` 管理，使用 `python scripts/build_rules.py --all` 编译 `rules/*.mrs` 及 Mihomo 古典规则产物。
+- 规则源统一由 `scripts/build_rules.py` 管理，使用 `python scripts/build_rules.py --all` 编译 `rules/*.mrs` 及 Mihomo 古典规则产物（可通过 `--mihomo` 或环境变量 `MIHOMO_PATH` 指定内核路径）。
 - 两份 JS 顶部的 `MIRROR_PREFIX` 默认为空。冷启动直连 GitHub 困难时，可填入镜像前缀，脚本会为匹配的 GitHub URL 加上该前缀；留空时保持原行为。
 
 ### 从 YAML 更新 JS

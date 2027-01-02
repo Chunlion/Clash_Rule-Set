@@ -2,7 +2,7 @@
 # 银行域名取自机构官网；机构名录与互助社域名来源：
 # https://www.bankofengland.co.uk/prudential-regulation/authorisations/which-firms-does-the-pra-regulate
 # https://www.bsa.org.uk/about-us/bsa-members
-# 修改本文件后运行 scripts/build_uk_banks.py，同步 Mihomo 与 sing-box 格式。
+# 修改本文件后运行 scripts/build_rules.py --ruleset UK-banks 重新生成 MRS。
 domain_suffix_set:
   # Monzo
   - monzo.com

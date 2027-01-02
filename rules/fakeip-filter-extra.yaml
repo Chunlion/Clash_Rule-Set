@@ -20,7 +20,7 @@
 # 保留说明：+.lan / +.local / +.home.arpa / +.msftconnecttest.com / +.msftncsi.com
 #   外部集亦有收录，仍留本地冗余——外部集的增删不应影响局域网与连通性探测。
 #
-# 修改后运行 scripts/build_uk_banks.py --ruleset fakeip-filter-extra --mihomo <mihomo 路径> 重新生成 MRS。
+# 修改后运行 scripts/build_rules.py --ruleset fakeip-filter-extra --mihomo <mihomo 路径> 重新生成 MRS。
 domain_set:
   - lh3.googleusercontent.com # Chrome 扩展安装图标
   # Google Play 预配与 FCM HTTP API（12 个 mtalk* 长连接域名已改用上游 MetaCubeX googlefcm.mrs）。

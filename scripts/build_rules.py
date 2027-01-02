@@ -2,6 +2,7 @@ from __future__ import annotations
 
 import argparse
 import ipaddress
+import os
 import re
 import shutil
 import subprocess
@@ -31,11 +32,24 @@ ALLOWED_KEYS = (*PREFIXED_KEYS, "domain_suffix_set", KEYWORD_KEY, "domain_regex_
 # them must not also be routed to another group with a different policy.
 MUTUALLY_EXCLUSIVE_RULESET_PAIRS = (
     ("Direct-custom", "Proxy-custom"),
+    ("Direct-custom", "AI-custom"),
+    ("Direct-custom", "Crypto-custom"),
+    ("Direct-custom", "Crypto-extra"),
     ("Direct-custom", "Finance-custom"),
     ("Direct-custom", "UK-banks"),
     ("Direct-custom", "Finance-bank"),
     ("Direct-custom", "Wise"),
     ("Direct-custom", "Apple-location-reject"),
+    ("Apple-location-reject", "Proxy-custom"),
+)
+
+# Related rule sets that share a broad domain category should avoid silent
+# cross-file duplication; report overlaps as warnings without altering sources.
+PAIRED_OVERLAP_WARNING_RULESETS = (
+    ("Crypto-custom", "Crypto-extra"),
+    ("Finance-custom", "UK-banks"),
+    ("Finance-custom", "Wise"),
+    ("UK-banks", "Wise"),
 )
 
 
@@ -111,10 +125,11 @@ def report_source_redundancies(path: Path, source: dict[str, list[str]]) -> list
     return warnings
 
 
-def find_cross_ruleset_conflicts(rules_dir: Path = RULES_DIR) -> list[str]:
-    """Return overlaps between policy groups with mutually exclusive routing."""
-    conflicts = []
-    for left_name, right_name in MUTUALLY_EXCLUSIVE_RULESET_PAIRS:
+def _find_pair_overlaps(
+    pairs: tuple[tuple[str, str], ...], rules_dir: Path = RULES_DIR, verb: str = "conflicts with"
+) -> list[str]:
+    overlaps = []
+    for left_name, right_name in pairs:
         left_path = rules_dir / f"{left_name}.yaml"
         right_path = rules_dir / f"{right_name}.yaml"
         if not left_path.is_file() or not right_path.is_file():
@@ -124,11 +139,28 @@ def find_cross_ruleset_conflicts(rules_dir: Path = RULES_DIR) -> list[str]:
         for left_kind, left_value, left_raw in left_entries:
             for right_kind, right_value, right_raw in right_entries:
                 if _domain_rules_overlap(left_kind, left_value, right_kind, right_value):
-                    conflicts.append(
-                        f"{left_name}.yaml:{left_raw!r} ({left_kind}) conflicts with "
+                    overlaps.append(
+                        f"{left_name}.yaml:{left_raw!r} ({left_kind}) {verb} "
                         f"{right_name}.yaml:{right_raw!r} ({right_kind})"
                     )
-    return conflicts
+    return overlaps
+
+
+def find_cross_ruleset_conflicts(rules_dir: Path = RULES_DIR) -> list[str]:
+    """Return overlaps between policy groups with mutually exclusive routing."""
+    return _find_pair_overlaps(MUTUALLY_EXCLUSIVE_RULESET_PAIRS, rules_dir, verb="conflicts with")
+
+
+def find_cross_ruleset_redundancies(rules_dir: Path = RULES_DIR) -> list[str]:
+    """Return duplicate or overlapping domain rules across related custom rule sets."""
+    return _find_pair_overlaps(PAIRED_OVERLAP_WARNING_RULESETS, rules_dir, verb="overlaps")
+
+
+def report_cross_ruleset_redundancies(rules_dir: Path = RULES_DIR) -> list[str]:
+    warnings = find_cross_ruleset_redundancies(rules_dir)
+    for warning in warnings:
+        print(f"WARNING: cross-ruleset redundancy: {warning}", file=sys.stderr)
+    return warnings
 
 
 def check_cross_ruleset_conflicts(rules_dir: Path = RULES_DIR) -> None:
@@ -284,12 +316,16 @@ def check_orphan_outputs() -> None:
         raise ValueError(f"orphan rule artifacts without a YAML source: {orphans}")
 
 
+def default_mihomo_path() -> str:
+    return os.environ.get("MIHOMO_PATH") or "mihomo"
+
+
 def resolve_mihomo(path: str) -> str:
     """MRS 编译依赖外部 mihomo 核心；缺失时给出可执行的提示，而不是 subprocess 的裸 traceback。"""
     resolved = shutil.which(path) or (path if Path(path).is_file() else None)
     if resolved is None:
         raise SystemExit(
-            f"mihomo not found: {path!r}. 用 --mihomo 指向 mihomo 可执行文件（版本需与产出 MRS 的核心一致）。"
+            f"mihomo not found: {path!r}. 用 --mihomo 或环境变量 MIHOMO_PATH 指向 mihomo 可执行文件（版本需与产出 MRS 的核心一致）。"
         )
     return resolved
 
@@ -360,13 +396,18 @@ def main() -> None:
     )
     parser.add_argument("--ruleset", choices=rulesets, default="UK-banks" if "UK-banks" in rulesets else rulesets[0])
     parser.add_argument("--all", action="store_true", help="process every rule set source in rules/")
-    parser.add_argument("--mihomo", default="mihomo", help="Mihomo executable path")
+    parser.add_argument(
+        "--mihomo",
+        default=default_mihomo_path(),
+        help="Mihomo executable path (defaults to MIHOMO_PATH env var or 'mihomo')",
+    )
     parser.add_argument("--check", action="store_true", help="check committed outputs against the source")
     args = parser.parse_args()
 
     targets = rulesets if args.all else [args.ruleset]
     resolved_mihomo: list[str | None] = [None]
     check_cross_ruleset_conflicts()
+    report_cross_ruleset_redundancies()
     if args.all and args.check:
         check_orphan_outputs()
     for ruleset in targets:

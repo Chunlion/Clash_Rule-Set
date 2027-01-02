@@ -3,6 +3,7 @@ from __future__ import annotations
 import argparse
 import ipaddress
 import json
+import os
 import re
 import shutil
 import subprocess
@@ -279,13 +280,117 @@ def normalized_groups(config: dict[str, Any]) -> list[dict[str, Any]]:
     return groups
 
 
+REGION_ANCHOR_KEYS = ("HK", "MO", "TW", "JP", "KR", "SG", "US", "EU")
+SHARED_ANCHOR_KEYS = (
+    "Anchor_PR",
+    "Anchor_HK",
+    "Anchor_MO",
+    "Anchor_TW",
+    "Anchor_JP",
+    "Anchor_KR",
+    "Anchor_SG",
+    "Anchor_US",
+    "Anchor_HOME",
+    "Anchor_EU",
+    "Anchor_OT",
+)
+
+
+def _split_top_level_branches(expr: str) -> list[str]:
+    parts: list[str] = []
+    buf: list[str] = []
+    depth = 0
+    escaped = False
+    for ch in expr:
+        if escaped:
+            buf.append(ch)
+            escaped = False
+        elif ch == "\\":
+            buf.append(ch)
+            escaped = True
+        elif ch == "(":
+            depth += 1
+            buf.append(ch)
+        elif ch == ")":
+            depth -= 1
+            buf.append(ch)
+        elif ch == "|" and depth == 0:
+            parts.append("".join(buf))
+            buf = []
+        else:
+            buf.append(ch)
+    parts.append("".join(buf))
+    return parts
+
+
+def _extract_filter_tokens(expr: str) -> list[str]:
+    tokens: list[str] = []
+    for branch in _split_top_level_branches(expr):
+        code_group = re.fullmatch(r"\(\?<!\[a-z\]\)\(\?:(.+)\)\(\?!\[a-z\]\)", branch)
+        if code_group:
+            tokens.extend(_split_top_level_branches(code_group.group(1)))
+        else:
+            tokens.append(branch)
+    return tokens
+
+
+def _assert_unique_regex_tokens(label: str, expr: str) -> None:
+    seen: set[str] = set()
+    duplicates: list[str] = []
+    for token in _extract_filter_tokens(expr):
+        normalized = token.lower()
+        if normalized in seen:
+            duplicates.append(token)
+        seen.add(normalized)
+    if duplicates:
+        raise AssertionError(f"{label}: duplicate filter token(s): {duplicates}")
+
+
 def validate_region_filters(config: dict[str, Any]) -> None:
+    region_bodies: list[str] = []
+    for key in REGION_ANCHOR_KEYS:
+        pattern = config[f"Anchor_{key}"]
+        match = re.fullmatch(r"\^\(\?i\)\(\?=\[\^·\]\*\((.+)\)\)\.\*\$", pattern)
+        if not match:
+            raise AssertionError(f"Anchor_{key}: unexpected region filter wrapper")
+        body = match.group(1)
+        _assert_unique_regex_tokens(f"Anchor_{key}", body)
+        region_bodies.append(body)
+
+    expected_other = "^(?i)(?![^·]*(DIRECT|直接连接|" + "|".join(region_bodies) + ")).*$"
+    if config["Anchor_OT"] != expected_other:
+        raise AssertionError("Anchor_OT must match the exact negation of DIRECT|直接连接 and all region anchors")
+
+    home_match = re.fullmatch(r"\^\(\?i\)\(\?=\.\*\((.+)\)\)\.\*\$", config["Anchor_HOME"])
+    if not home_match:
+        raise AssertionError("Anchor_HOME: unexpected residential filter wrapper")
+    _assert_unique_regex_tokens("Anchor_HOME", home_match.group(1))
+
+    pr_match = re.fullmatch(r"\^\(\?i\)\(\?!\.\*\((.+)\)\)\.\*\$", config["Anchor_PR"]["filter"])
+    if not pr_match:
+        raise AssertionError("Anchor_PR.filter: unexpected info filter wrapper")
+    _assert_unique_regex_tokens("Anchor_PR.filter", pr_match.group(1))
+
     samples = {
-        "HK": ["HK01", "hk_02", "Hong Kong", "HKBN01", "PCCW01", "HK 01 | 100GB", "HK 01 | No1"],
-        "JP": ["JP03", "JP 01 | 50 GB"], "US": ["US02", "US 01 | No 1", "美国 01 | AT&T 家宽"], "MO": ["MO01"],
-        "TW": ["TW01", "HiNet01"], "KR": ["KR01"], "SG": ["SG01"],
-        "EU": ["GB", "GB01", "GBR", "NO1", "NO 1", "no01", "NO", "SE", "IT", "AT", "BE", "IS", "MT", "MLT", "DE01", "UK_02"],
-        "OT": ["Hongqi", "MUSIC", "No.01", "No. 01", "No1", "100GB", "SHK01"],
+        "HK": [
+            "HK01", "hk_02", "Hong Kong", "HKBN01", "PCCW01",
+            "HK 01 | 100GB", "HK 01 | No1", "SmarTone 01", "Tsim Sha Tsui",
+        ],
+        "MO": ["MO01", "路氹 01", "Cotai 02", "CTM 01"],
+        "TW": ["TW01", "HiNet01", "中华电信 01", "Chunghwa 02", "基隆 01"],
+        "JP": ["JP03", "JP 01 | 50 GB", "Fukuoka 01", "SoftBank 02", "Kobe 01", "日本 · 香港中转"],
+        "KR": ["KR01", "SKT 01", "LG U+ 01", "Daegu 01"],
+        "SG": ["SG01", "Singtel 01", "StarHub 02", "Woodlands 01"],
+        "US": ["US02", "US 01 | No 1", "美国 01 | AT&T 家宽", "PDX 01", "Santa Clara 02"],
+        "EU": [
+            "GB", "GB01", "GBR", "NO1", "NO 1", "no01", "NO", "SE", "IT", "AT",
+            "BE", "IS", "MT", "MLT", "DE01", "UK_02",
+            "Slovenia 01", "Serbia 01", "Moldova 01", "Düsseldorf 01", "Edinburgh 01", "RTM 01",
+        ],
+        "OT": [
+            "Hongqi", "MUSIC", "No.01", "No. 01", "No1", "100GB", "10GB",
+            "SHK01", "South Africa 01", "RUSSIA 01", "PANAMA 01",
+        ],
     }
     # Python 要求全局大小写标记位于开头，Mihomo 模板将它放在 ^ 后。
     filters = {
@@ -297,6 +402,18 @@ def validate_region_filters(config: dict[str, Any]) -> None:
             matches = [key for key, pattern in filters.items() if pattern.search(name)]
             if matches != [region]:
                 raise AssertionError(f"{name}: expected {region}, matched {matches}")
+    for excluded_name in ("DIRECT", "直接连接"):
+        matches = [key for key, pattern in filters.items() if pattern.search(excluded_name)]
+        if matches:
+            raise AssertionError(f"{excluded_name}: expected no region match, matched {matches}")
+
+    home_filter = re.compile(config["Anchor_HOME"].replace("^(?i)", "(?i)^"))
+    for name in ("美国 01 | AT&T 家宽", "日本 商宽 01", "US Residential 01", "UK FTTH 02", "SG Home-IP"):
+        if not home_filter.search(name):
+            raise AssertionError(f"Anchor_HOME: expected {name!r} to match")
+    for name in ("HK01", "日本 专线 IPLC", "Singapore BGP 01"):
+        if home_filter.search(name):
+            raise AssertionError(f"Anchor_HOME: expected {name!r} NOT to match")
 
 
 def subscription_fixture() -> dict[str, Any]:
@@ -377,6 +494,7 @@ def validate_subscription_override(stem: str, template: dict[str, Any]) -> None:
 
 def validate_mihomo(stem: str, mihomo: str = "mihomo") -> None:
     # Validate actual YAML and JS templates through the core without downloading providers.
+    mihomo_bin = build_rules.resolve_mihomo(mihomo)
     yaml_config = load_yaml(ROOT / f"{stem}.yaml")
     js_config = load_js(ROOT / f"{stem}.js", subscription_fixture())
     with tempfile.TemporaryDirectory(prefix="mihomo-config-") as directory:
@@ -403,7 +521,7 @@ def validate_mihomo(stem: str, mihomo: str = "mihomo") -> None:
             path = home / f"{stem}-{label}.json"
             path.write_text(json.dumps(config, ensure_ascii=False), encoding="utf-8")
             result = subprocess.run(
-                [mihomo, "-d", directory, "-f", str(path), "-t"],
+                [mihomo_bin, "-d", directory, "-f", str(path), "-t"],
                 capture_output=True, text=True, timeout=30,
             )
             if result.returncode:
@@ -659,13 +777,11 @@ def validate_pair(stem: str) -> None:
     validate_subscription_override(stem, js_config)
 
     rules = yaml_config["rules"]
-    lite = stem.endswith("_Lite")
-    tv, apple, ai = ("apple_tvplus_domain", "apple_cn_domain", "ai_not_cn_domain") if lite else ("appletv_domain", "apple_cn", "ai")
-    if rules.index(f"RULE-SET,{tv},Streaming") >= rules.index(f"RULE-SET,{apple},DIRECT"):
+    if rules.index("RULE-SET,apple_tvplus_domain,Streaming") >= rules.index("RULE-SET,apple_cn_domain,DIRECT"):
         raise AssertionError(f"{stem}: Apple TV+ must precede Apple CN")
-    domestic = f"AND,((RULE-SET,cn_domain),(OR,((RULE-SET,{ai}),(RULE-SET,games_domain),(RULE-SET,disney_domain)))),DIRECT"
+    domestic = "AND,((RULE-SET,cn_domain),(OR,((RULE-SET,ai_not_cn_domain),(RULE-SET,games_domain),(RULE-SET,disney_domain)))),DIRECT"
     if rules.index(domestic) >= min(rules.index(rule) for rule in (
-        f"RULE-SET,{ai},AI Services", "RULE-SET,games_domain,Games", "RULE-SET,disney_domain,Streaming"
+        "RULE-SET,ai_not_cn_domain,AI Services", "RULE-SET,games_domain,Games", "RULE-SET,disney_domain,Streaming"
     )):
         raise AssertionError(f"{stem}: domestic exceptions must precede service rules")
     if rules.index("RULE-SET,ai_custom_regex,AI Services") >= rules.index("RULE-SET,google_domain,Google"):
@@ -983,6 +1099,24 @@ def check_rule_set_sources() -> None:
     print(f"PASS rule sources: {len(rulesets)} rule sets validated with matching outputs")
 
 
+def validate_public_template_consistency() -> None:
+    """保证完整版与 Lite 版在共享锚点与共享规则源命名/定义上保持一致。"""
+    full = load_yaml(ROOT / f"{PAIRS[0]}.yaml")
+    lite = load_yaml(ROOT / f"{PAIRS[1]}.yaml")
+    for key in SHARED_ANCHOR_KEYS:
+        if full.get(key) != lite.get(key):
+            raise AssertionError(f"Full/Lite anchor drift at {key}")
+    full_providers = full["rule-providers"]
+    lite_providers = lite["rule-providers"]
+    missing = sorted(set(lite_providers) - set(full_providers))
+    if missing:
+        raise AssertionError(f"Full template missing Lite rule-provider key(s): {missing}")
+    for name in sorted(set(lite_providers) & set(full_providers)):
+        if full_providers[name] != lite_providers[name]:
+            raise AssertionError(f"Full/Lite rule-provider mismatch at {name!r}")
+    print(f"PASS Full/Lite consistency: {len(SHARED_ANCHOR_KEYS)} anchors, {len(lite_providers)} shared providers")
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="Validate Clash rule-set configs")
     parser.add_argument(
@@ -990,11 +1124,16 @@ def main() -> None:
         help="probe every remote rule source and external UI URL",
     )
     parser.add_argument("--check-mihomo", action="store_true", help="test both templates with the installed Mihomo core")
-    parser.add_argument("--mihomo", default="mihomo", help="Mihomo executable path for --check-mihomo")
+    parser.add_argument(
+        "--mihomo",
+        default=os.environ.get("MIHOMO_PATH") or "mihomo",
+        help="Mihomo executable path for --check-mihomo (defaults to MIHOMO_PATH env var or 'mihomo')",
+    )
     args = parser.parse_args()
     check_public_boundary()
     check_rule_set_sources()
     validate_custom_rulesets()
+    validate_public_template_consistency()
     for stem in PAIRS:
         validate_pair(stem)
         if args.check_mihomo:
