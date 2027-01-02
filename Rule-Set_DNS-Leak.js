@@ -214,8 +214,9 @@ const GENERATED_CONFIG = {
     {
       "name": "一键代理",
       "type": "select",
-      "default-selected": "香港故转",
+      "default-selected": "默认故转",
       "proxies": [
+        "默认故转",
         "香港故转",
         "全局均衡",
         "家宽节点",
@@ -772,6 +773,29 @@ const GENERATED_CONFIG = {
       "include-all": true,
       "exclude-type": "direct",
       "name": "全局均衡"
+    },
+    {
+      "type": "fallback",
+      "empty-fallback": "REJECT",
+      "expected-status": 204,
+      "url": "https://www.google.com/generate_204",
+      "interval": 30,
+      "lazy": true,
+      "timeout": 2000,
+      "max-failed-times": 1,
+      "hidden": true,
+      "name": "默认故转",
+      "proxies": [
+        "香港故转",
+        "日本故转",
+        "新加坡故转",
+        "台湾故转",
+        "澳门故转",
+        "韩国故转",
+        "美国故转",
+        "欧洲故转",
+        "其他手动"
+      ]
     },
     {
       "type": "select",
