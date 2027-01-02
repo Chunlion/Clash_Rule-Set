@@ -147,7 +147,7 @@ https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/Rule-Set_DNS-Leak
 | 测速状态     | HTTP 204      | 仅 204 响应视为可用节点    |
 | 空节点回退   | REJECT        | 动态节点组为空时自动拒绝   |
 | 规则源更新   | 一键代理      | 远程规则集通过代理下载     |
-| 规则格式     | MRS / GEOSITE / text | 兼顾规则体积与自定义规则 |
+| 规则格式     | MRS / YAML | MRS 二进制规则集 + 古典 YAML 规则集 |
 
 ---
 
@@ -304,9 +304,9 @@ Fake-IP 过滤已收敛为**单一真源**：四份公开模板的 `fake-ip-filt
 | STUN / TURN 打洞 | `+.stun.*`、`+.stun.*.*`、`+.turn.*`、`+.turn.*.*`（覆盖 `eu.stun.twilio.com` 等前缀形态） |
 | 时间同步 | `+.ntp.org`、`time-ios.apple.com` |
 | 反向解析 | `+.in-addr.arpa`、`+.ip6.arpa` |
-| 连通性探测 | `+.msftconnecttest.com`、`+.msftncsi.com` |
+| 连通性探测与 Web 推送 | `+.msftconnecttest.com`、`+.msftncsi.com`、`connectivitycheck.gstatic.com`、`connectivitycheck.android.com`、`captive.apple.com`、`detectportal.firefox.com`、`updates.push.services.mozilla.com` |
 | Tailscale | `+.ts.net` |
-| 国内远控 | `+.todesk.com`、`+.sunlogin.oray.com`、`+.sunlogin.com`、`+.sunlogin.net`、`+.uuyc.163.com`、`+.raylink.live`、`+.asklink.com`、`+.os-os.com` |
+| 远程控制 | `+.todesk.com`、`+.sunlogin.oray.com`、`+.sunlogin.com`、`+.sunlogin.net`、`+.uuyc.163.com`、`+.raylink.live`、`+.asklink.com`、`+.os-os.com`、`+.rustdesk.com` |
 
 已核删（对 DustinWin 外部集逐条验证确被覆盖）：`+.3gppnetwork.org`、`localhost.ptlogin2.qq.com` / `localhost.sec.qq.com`、`time.windows.com` / `time.apple.com` / `time.google.com`。
 `stun` 打头四级以上的主机（如 `stun.l.google.com`）由外部 `fakeip_filter` 的精确条目覆盖；`+.lan` / `+.local` / `+.home.arpa` / `+.msftconnecttest.com` / `+.msftncsi.com` 外部集亦有收录，仍保留本地冗余——外部集的增删不应影响局域网与连通性探测。
@@ -339,8 +339,8 @@ Fake-IP 过滤已收敛为**单一真源**：四份公开模板的 `fake-ip-filt
 2. 影音与社交分组细化
    - 拆出 `YouTube`（YouTube / Twitch / Spotify）与 `Streaming`（Netflix / Disney+ / Apple TV+），将 `Instagram` 归入 `Telegram` 海外社交/通讯组；`Emby` 仅保留公开双通道规则（`emby_domain` / `emby_ip`），移除自维护补充源。
 3. DNS 策略增强
-   - `nameserver-policy` 将 `private_domain` 交给本地解析，国内直连域名集走纯 IP 国内 DoH，并为 VoWiFi 与 Google FCM 绑定纯 IP DoH 策略解析。
-   - `fake-ip-filter` 收敛为单一真源：公开模板只保留八条 `rule-set:` 引用（含 `google_fcm`），手工条目全部集中在 `rules/fakeip-filter-extra.yaml`（FCM API/APNs/home.arpa/lan/local/ntp/stun/turn/反向解析/连通性探测），被外部集覆盖的冗余项已核删；validate.py 禁止内联条目回流。
+   - `nameserver` 默认走代理纯 IP DoH（`1.1.1.1#一键代理` / `8.8.8.8#一键代理`），`direct-nameserver` 与国内 `nameserver-policy` 升级为纯 IP 国内 DoH（`223.5.5.5` / `1.12.12.12`），`private_domain` 交给 `dhcp://system` 本地解析，并为 VoWiFi 与 Google FCM 绑定纯 IP DoH 策略解析。
+   - `fake-ip-filter` 收敛为单一真源：公开模板只保留八条 `rule-set:` 引用（含 `google_fcm`、`vowifi_keyword`），手工条目全部集中在 `rules/fakeip-filter-extra.yaml`（FCM API/APNs/Web 推送/home.arpa/lan/local/ntp/stun/turn/反向解析/连通性探测/远程控制），被外部集覆盖的冗余项已核删；validate.py 禁止内联条目回流。
    - `proxy-server-nameserver` 升级使用 `DoH (alidns 和 doh.pub)`。
    - JS 覆写会保留订阅中非公共的私有 DNS，以及与实际节点服务器域名及其 hosts 别名匹配的 hosts 和 DNS policy，避免覆写后节点域名失效。
    - 显式启用配置 hosts 与系统 hosts，并为回环、私网、链路本地和 CGNAT/Tailscale 目标关闭嗅探。
@@ -348,7 +348,7 @@ Fake-IP 过滤已收敛为**单一真源**：四份公开模板的 `fake-ip-filt
 4. 测速与直连优化
    - 测试链接统一使用 `https://www.google.com/generate_204`，仅 HTTP 204 响应视为可用，减少劫持页误判。
    - 动态节点组、Fallback 与 URL-Test 组无可用节点时使用 `REJECT`。地区故转组仍只在本地区内切换。「默认故转」是完整版「一键代理」的隐藏默认组，按香港、日本、新加坡、台湾、澳门、韩国、美国、欧洲的顺序回退，最后落到「其他手动」。`AI Services` 默认锁定 `家宽节点`，避免健康检查抖动时静默换 IP。
-   - 修正了 `add_direct_domain`（直连域名）的规则层级，确保其优先级高于 `geolocation-!cn`。
+   - 修正了 `add_direct_domain`（直连域名）的规则层级，并新增国内交集直连规则（`cn_domain` 与 AI / 游戏 / 迪士尼 / 金融规则集交集优先 `DIRECT`），避免上游集合误伤国内服务。
 5. 规则源优化
    - 完整版与 Lite 版的 MetaCubeX 规则源统一走 `cdn.jsdelivr.net`；本仓库自定义规则集走 GitHub Raw，Release 附件保留原地址，广告规则使用 anti-AD 官方地址。
    - 所有远程规则集通过“一键代理”更新；订阅源仍保持 `DIRECT`，避免首启代理依赖。
@@ -364,7 +364,7 @@ Fake-IP 过滤已收敛为**单一真源**：四份公开模板的 `fake-ip-filt
    - 图标地址统一为 `raw.githubusercontent.com` 写法。
 8. 节点选择增强
    - 完整版新增懒加载 `sticky-sessions` 全局均衡组；同一来源与目标的连接保持在同一节点，未选择该组时不进行测速。
-   - 所有 `include-all` 动态组排除 `direct` 出站，避免全局测速误选直连；订阅信息节点过滤补充获取、版本、官址、已用、联系、说明、教程、关注等常见标签。
+   - 所有 `include-all` 动态组排除 `direct` 出站，避免全局测速误选直连；订阅健康检查改为 600 秒懒加载，订阅信息过滤使用 `https?://` 并补充获取、版本、官址、已用、联系、说明、教程、关注等常见标签，避免误杀含 `HTTP`/`HTTPS`/`XHTTP` 协议名的正常节点。
 9. 规则集构建修复与关键字拆分
    - 修复构建脚本对 `behavior: domain` 文本格式的误用：此前产出的 5 个 MRS（VoWiFi / Instagram / LINE / Twitch / WhatsApp）整集静默失效，域名规则从未命中；现已重建并经运行判决确认恢复。
    - `domain_keyword_set` 与 `domain_regex_set` 分别输出为独立的 `*-keyword-mihomo.yaml` / `*-regex-mihomo.yaml`（classical YAML provider），不混入 domain 载荷，仅保留无法穷举的银行兜底关键词（`bank`）、VoWiFi 漫游 ePDG（`epdg.`）关键字与 AI 正则；Instagram / Twitch / WhatsApp 改由各自域名后缀集精确匹配，减少宽泛关键字误杀。
