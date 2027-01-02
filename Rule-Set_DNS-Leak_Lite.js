@@ -249,8 +249,29 @@ const GENERATED_CONFIG = {
         "家宽节点",
         "其他节点"
       ],
+      "name": "YouTube",
+      "icon": "https://raw.githubusercontent.com/Chunlion/Clash-Icons/main/YouTube.png"
+    },
+    {
+      "type": "select",
+      "default-selected": "一键代理",
+      "proxies": [
+        "一键代理",
+        "全局最优",
+        "稳定备用",
+        "香港节点",
+        "日本节点",
+        "澳门节点",
+        "台湾节点",
+        "韩国节点",
+        "新加坡节点",
+        "美国节点",
+        "欧洲节点",
+        "家宽节点",
+        "其他节点"
+      ],
       "name": "Streaming",
-      "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/YouTube.png"
+      "icon": "https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Netflix.png"
     },
     {
       "type": "select",
@@ -318,9 +339,8 @@ const GENERATED_CONFIG = {
     },
     {
       "type": "select",
-      "default-selected": "AI备用",
+      "default-selected": "家宽节点",
       "proxies": [
-        "AI备用",
         "家宽节点",
         "美国节点",
         "一键代理",
@@ -498,23 +518,6 @@ const GENERATED_CONFIG = {
       "icon": "https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/05icon/home.png"
     },
     {
-      "type": "fallback",
-      "empty-fallback": "REJECT",
-      "expected-status": 204,
-      "url": "https://www.google.com/generate_204",
-      "interval": 30,
-      "lazy": true,
-      "timeout": 2000,
-      "max-failed-times": 1,
-      "hidden": true,
-      "name": "AI备用",
-      "proxies": [
-        "家宽节点",
-        "美国节点",
-        "一键代理"
-      ]
-    },
-    {
       "type": "select",
       "empty-fallback": "REJECT",
       "include-all": true,
@@ -600,7 +603,6 @@ const GENERATED_CONFIG = {
     "AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn_domain),(RULE-SET,private_domain),(RULE-SET,private_ip,no-resolve),(RULE-SET,cn_ip,no-resolve)))))),REJECT",
     "RULE-SET,emby_domain,Emby",
     "RULE-SET,emby_ip,Emby,no-resolve",
-    "RULE-SET,add_emby,Emby",
     "RULE-SET,add_direct_domain,DIRECT",
     "RULE-SET,private_domain,DIRECT",
     "RULE-SET,private_ip,DIRECT,no-resolve",
@@ -613,26 +615,26 @@ const GENERATED_CONFIG = {
     "RULE-SET,microsoft_cn_domain,DIRECT",
     "RULE-SET,apple_tvplus_domain,Streaming",
     "RULE-SET,apple_cn_domain,DIRECT",
-    "AND,((RULE-SET,cn_domain),(OR,((RULE-SET,ai_not_cn_domain),(RULE-SET,games_domain),(RULE-SET,disney_domain)))),DIRECT",
+    "AND,((RULE-SET,cn_domain),(OR,((RULE-SET,ai_not_cn_domain),(RULE-SET,games_domain),(RULE-SET,disney_domain),(RULE-SET,finance_domain)))),DIRECT",
     "RULE-SET,ai_custom_domain,AI Services",
     "RULE-SET,ai_custom_regex,AI Services",
     "RULE-SET,ai_not_cn_domain,AI Services",
-    "RULE-SET,youtube_domain,Streaming",
-    "RULE-SET,instagram_domain,Streaming",
-    "RULE-SET,twitch_domain,Streaming",
-    "RULE-SET,twitch_ip,Streaming,no-resolve",
-    "RULE-SET,netflix_ip,Streaming,no-resolve",
+    "RULE-SET,youtube_domain,YouTube",
+    "RULE-SET,twitch_domain,YouTube",
+    "RULE-SET,twitch_ip,YouTube,no-resolve",
+    "RULE-SET,spotify_domain,YouTube",
     "RULE-SET,netflix_domain,Streaming",
+    "RULE-SET,netflix_ip,Streaming,no-resolve",
     "RULE-SET,disney_domain,Streaming",
-    "RULE-SET,spotify_domain,Streaming",
     "RULE-SET,douyin_domain,DIRECT",
     "RULE-SET,tiktok_domain,TikTok",
     "RULE-SET,telegram_domain,Telegram",
+    "RULE-SET,telegram_ip,Telegram,no-resolve",
+    "RULE-SET,instagram_domain,Telegram",
     "RULE-SET,line_domain,Telegram",
     "RULE-SET,line_ip,Telegram,no-resolve",
     "RULE-SET,whatsapp_domain,Telegram",
     "RULE-SET,whatsapp_ip,Telegram,no-resolve",
-    "RULE-SET,telegram_ip,Telegram,no-resolve",
     "RULE-SET,google_domain,Google",
     "RULE-SET,google_ip,Google,no-resolve",
     "RULE-SET,cryptocurrency_domain,Crypto",
@@ -693,15 +695,6 @@ const GENERATED_CONFIG = {
       "behavior": "domain",
       "format": "mrs",
       "url": "https://raw.githubusercontent.com/Seven1echo/Yaml/main/rules/Seven1_Direct_Domain.mrs"
-    },
-    "add_emby": {
-      "type": "http",
-      "interval": 86400,
-      "size-limit": 8388608,
-      "proxy": "一键代理",
-      "behavior": "domain",
-      "format": "mrs",
-      "url": "https://cdn.jsdelivr.net/gh/Chunlion/Clash-Icons@main/Emby.mrs"
     },
     "vowifi": {
       "type": "http",

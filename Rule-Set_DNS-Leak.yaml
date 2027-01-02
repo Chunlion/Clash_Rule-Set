@@ -10,7 +10,7 @@ Anchor_PR: &Anchor_PR {type: http, interval: 86400, proxy: DIRECT, health-check:
 # ② 出站锚点
 Anchor_OB: &Anchor_OB {type: select, default-selected: 一键代理, proxies: [一键代理, 全局均衡, 家宽节点, 香港手动, 日本手动, 澳门手动, 台湾手动, 韩国手动, 新加坡手动, 美国手动, 欧洲手动, 香港自动, 日本自动, 澳门自动, 台湾自动, 韩国自动, 新加坡自动, 美国自动, 欧洲自动, 香港故转, 日本故转, 澳门故转, 台湾故转, 韩国故转, 新加坡故转, 美国故转, 欧洲故转, 其他手动]}
 Anchor_SP: &Anchor_SP {type: select, default-selected: 一键代理, proxies: [一键代理, 全局均衡, 家宽节点, 香港手动, 日本手动, 澳门手动, 台湾手动, 韩国手动, 新加坡手动, 美国手动, 欧洲手动, 香港自动, 日本自动, 澳门自动, 台湾自动, 韩国自动, 新加坡自动, 美国自动, 欧洲自动, 香港故转, 日本故转, 澳门故转, 台湾故转, 韩国故转, 新加坡故转, 美国故转, 欧洲故转, 其他手动, DIRECT]}
-Anchor_AI: &Anchor_AI {type: select, default-selected: AI备用, proxies: [AI备用, 家宽节点, 美国手动, 一键代理, 全局均衡, 香港手动, 日本手动, 澳门手动, 台湾手动, 韩国手动, 新加坡手动, 欧洲手动, 香港自动, 日本自动, 澳门自动, 台湾自动, 韩国自动, 新加坡自动, 美国自动, 欧洲自动, 香港故转, 日本故转, 澳门故转, 台湾故转, 韩国故转, 新加坡故转, 美国故转, 欧洲故转, 其他手动]}
+Anchor_AI: &Anchor_AI {type: select, default-selected: 家宽节点, proxies: [家宽节点, 美国手动, 一键代理, 全局均衡, 香港手动, 日本手动, 澳门手动, 台湾手动, 韩国手动, 新加坡手动, 欧洲手动, 香港自动, 日本自动, 澳门自动, 台湾自动, 韩国自动, 新加坡自动, 美国自动, 欧洲自动, 香港故转, 日本故转, 澳门故转, 台湾故转, 韩国故转, 新加坡故转, 美国故转, 欧洲故转, 其他手动]}
 Anchor_UK: &Anchor_UK {type: select, default-selected: 欧洲手动, proxies: [欧洲手动, 美国手动, 一键代理, 其他手动]}
 # ③ 策略锚点
 Anchor_HS: &Anchor_HS {type: select, empty-fallback: REJECT, include-all: true, exclude-type: direct}
@@ -202,7 +202,8 @@ dns:
 # 策略组（按服务分组）
 proxy-groups:
   - {name: 一键代理, type: select, default-selected: 默认故转, proxies: [默认故转, 香港故转, 全局均衡, 家宽节点, 香港手动, 日本手动, 澳门手动, 台湾手动, 韩国手动, 新加坡手动, 美国手动, 欧洲手动, 香港自动, 日本自动, 澳门自动, 台湾自动, 韩国自动, 新加坡自动, 美国自动, 欧洲自动, 日本故转, 澳门故转, 台湾故转, 韩国故转, 新加坡故转, 美国故转, 欧洲故转, 其他手动],             icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Rocket.png}
-  - {name: Streaming, <<: *Anchor_OB, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/YouTube.png}
+  - {name: YouTube,   <<: *Anchor_OB, icon: https://raw.githubusercontent.com/Chunlion/Clash-Icons/main/YouTube.png}
+  - {name: Streaming, <<: *Anchor_OB, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Netflix.png}
   - {name: GitHub,    <<: *Anchor_OB, icon: https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/04ProxySoft/github(1).png}
   - {name: Google,    <<: *Anchor_OB, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/Google_Search.png}
   - {name: AI Services,   <<: *Anchor_AI, icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/AI.png}
@@ -225,7 +226,6 @@ proxy-groups:
 
   # 家宽组
   - {name: 家宽节点,   <<: *Anchor_HS, filter: *Anchor_HOME, icon: https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/05icon/home.png}
-  - {name: AI备用,     <<: *Anchor_FB, proxies: [家宽节点, 美国故转, 一键代理]}
 
   # 香港组
   - {name: 香港故转,   <<: *Anchor_FB, proxies: [香港手动, 香港自动], icon: https://raw.githubusercontent.com/lige47/QuanX-icon-rule/main/icon/01Country/Hongkong(3).png}
@@ -275,60 +275,75 @@ proxy-groups:
 # ※※※※※※※※※※※※※※※ 规则匹配 ※※※※※※※※※※※※※※※
 rules:
   - AND,((NETWORK,UDP),(DST-PORT,443),(NOT,((OR,((RULE-SET,cn_domain),(RULE-SET,private_domain),(RULE-SET,private_ip,no-resolve),(RULE-SET,cn_ip,no-resolve)))))),REJECT      # 仅屏蔽境外 UDP 443；国内和私网继续按后续规则分流
-   # 服务分流
+  # 广告、自定义直连与私网
   - RULE-SET,ads_domain,REJECT                                          # 屏蔽广告
-  - RULE-SET,private_domain,DIRECT                                      # Private
-  - RULE-SET,private_ip,DIRECT,no-resolve                               # Private
-  - RULE-SET,add_emby,Emby                                              # Emby 补充
+  - RULE-SET,emby_domain,Emby                                           # Emby（仅公开规则源）
+  - RULE-SET,emby_ip,Emby,no-resolve                                    # Emby IP（仅公开规则源）
   - RULE-SET,add_direct_domain,DIRECT                                   # 直连域名
-  - DOMAIN-SUFFIX,3gppnetwork.org,VoWiFi                               # VoWiFi ePDG
+  - RULE-SET,private_domain,DIRECT                                      # Private Domain
+  - RULE-SET,private_ip,DIRECT,no-resolve                               # Private IP
+  - RULE-SET,speedtest_domain,DIRECT                                    # Speedtest
+
+  # VoWiFi
+  - DOMAIN-SUFFIX,3gppnetwork.org,VoWiFi                                # VoWiFi ePDG
   - AND,((NETWORK,UDP),(DST-PORT,500)),VoWiFi                           # VoWiFi IKE
   - AND,((NETWORK,UDP),(DST-PORT,4500)),VoWiFi                          # VoWiFi IPsec NAT-T
   - RULE-SET,vowifi,VoWiFi                                              # VoWiFi
   - RULE-SET,vowifi_keyword,VoWiFi                                      # VoWiFi 漫游 ePDG（epdg.epc.*，域名集仅列 mcc234）
   - RULE-SET,vowifi_ip,VoWiFi,no-resolve                                # VoWiFi IP
+
+  # 国内例外优先
   - RULE-SET,microsoft_cn_domain,DIRECT                                 # Microsoft中国
   - RULE-SET,apple_tvplus_domain,Streaming                              # Apple TV+
   - RULE-SET,apple_cn_domain,DIRECT                                     # Apple中国
-  - RULE-SET,speedtest_domain,DIRECT                                    # Speedtest
-  - AND,((RULE-SET,cn_domain),(OR,((RULE-SET,ai_not_cn_domain),(RULE-SET,games_domain),(RULE-SET,disney_domain)))),DIRECT  # 国内 AI、游戏和迪士尼优先直连
+  - AND,((RULE-SET,cn_domain),(OR,((RULE-SET,ai_not_cn_domain),(RULE-SET,games_domain),(RULE-SET,disney_domain),(RULE-SET,finance_domain)))),DIRECT  # 国内 AI、游戏、迪士尼和金融优先直连
+
+  # AI 服务
   - RULE-SET,ai_custom_domain,AI Services                               # AI Services
   - RULE-SET,ai_custom_regex,AI Services                                # AI Services
   - RULE-SET,ai_not_cn_domain,AI Services                               # AI Services
-  - RULE-SET,github_domain,GitHub                                       # GitHub
-  - RULE-SET,youtube_domain,Streaming                                   # YouTube
-  - RULE-SET,instagram_domain,Streaming                                 # Instagram
-  - RULE-SET,twitch_domain,Streaming                                    # Twitch
-  - RULE-SET,twitch_ip,Streaming,no-resolve                             # Twitch IP
-  - RULE-SET,google_domain,Google                                       # Google
-  - RULE-SET,games_cn_domain,DIRECT                                     # 国内游戏
-  - RULE-SET,games_domain,Games                                         # 游戏
-  - RULE-SET,onedrive_domain,Microsoft                                  # OneDrive
-  - RULE-SET,microsoft_domain,Microsoft                                 # 微软服务
-  - RULE-SET,emby_domain,Emby                                           # Emby
-  - RULE-SET,apple_domain,Apple                                         # 苹果服务
+
+  # 影音与版权流媒体
+  - RULE-SET,youtube_domain,YouTube                                     # YouTube
+  - RULE-SET,twitch_domain,YouTube                                      # Twitch
+  - RULE-SET,twitch_ip,YouTube,no-resolve                               # Twitch IP
+  - RULE-SET,spotify_domain,YouTube                                     # Spotify
+  - RULE-SET,netflix_domain,Streaming                                   # Netflix
+  - RULE-SET,netflix_ip,Streaming,no-resolve                            # Netflix IP
+  - RULE-SET,disney_domain,Streaming                                    # Disney+
+  - RULE-SET,douyin_domain,DIRECT                                       # 抖音直连
+  - RULE-SET,tiktok_domain,TikTok                                       # TikTok
+
+  # 社交与通讯
   - RULE-SET,telegram_domain,Telegram                                   # Telegram
+  - RULE-SET,telegram_ip,Telegram,no-resolve                            # Telegram IP
+  - RULE-SET,instagram_domain,Telegram                                  # Instagram
   - RULE-SET,line_domain,Telegram                                       # LINE
   - RULE-SET,line_ip,Telegram,no-resolve                                # LINE IP
   - RULE-SET,whatsapp_domain,Telegram                                   # WhatsApp
   - RULE-SET,whatsapp_ip,Telegram,no-resolve                            # WhatsApp IP
-  - RULE-SET,douyin_domain,DIRECT                                       # 抖音直连
-  - RULE-SET,tiktok_domain,TikTok                                       # TikTok
   - RULE-SET,twitter_domain,Twitter                                     # Twitter
-  - RULE-SET,netflix_domain,Streaming                                   # Netflix
-  - RULE-SET,disney_domain,Streaming                                    # Disney+
-  - RULE-SET,spotify_domain,Streaming                                   # Spotify
+  - RULE-SET,twitter_ip,Twitter,no-resolve                              # Twitter IP
+
+  # Google 与科技服务
+  - RULE-SET,google_domain,Google                                       # Google
+  - RULE-SET,google_ip,Google,no-resolve                                # Google IP
+  - RULE-SET,github_domain,GitHub                                       # GitHub
+  - RULE-SET,games_cn_domain,DIRECT                                     # 国内游戏
+  - RULE-SET,games_domain,Games                                         # 游戏
+  - RULE-SET,onedrive_domain,Microsoft                                  # OneDrive
+  - RULE-SET,microsoft_domain,Microsoft                                 # 微软服务
+  - RULE-SET,apple_domain,Apple                                         # 苹果服务
+
+  # 加密货币与金融
   - RULE-SET,cryptocurrency_domain,Crypto                               # 加密货币
   - RULE-SET,crypto_extra_domain,Crypto                                 # 加密货币补充
   - RULE-SET,paypal_domain,PayPal                                       # PayPal
   - RULE-SET,finance_domain,PayPal                                      # 金融平台
   - RULE-SET,finance_custom_domain,PayPal
   - RULE-SET,uk_banks_domain,PayPal                                     # 英国银行
-  - RULE-SET,emby_ip,Emby,no-resolve                                    # Emby IP
-  - RULE-SET,google_ip,Google,no-resolve                                # Google
-  - RULE-SET,telegram_ip,Telegram,no-resolve                            # Telegram
-  - RULE-SET,twitter_ip,Twitter,no-resolve                              # Twitter
-  - RULE-SET,netflix_ip,Streaming,no-resolve                            # Netflix
+
+  # 区域划分兜底
   - RULE-SET,cn_domain,DIRECT                                           # 中国域名
   - RULE-SET,cn_ip,DIRECT,no-resolve                                    # 中国IP
   - AND,((RULE-SET,finance_bank_keyword),(NOT,((OR,((DOMAIN-KEYWORD,softbank),(DOMAIN-KEYWORD,powerbank),(DOMAIN-KEYWORD,databank)))))),PayPal    # 银行关键词兜底；国内直连优先，排除常见非银行域名
@@ -359,7 +374,6 @@ rule-providers:
   microsoft_domain: { <<: *Anchor_DN, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/microsoft.mrs"}
   apple_tvplus_domain: { <<: *Anchor_DN, url: "https://cdn.jsdelivr.net/gh/MetaCubeX/meta-rules-dat@meta/geo/geosite/apple-tvplus.mrs"}
   emby_domain: { <<: *Anchor_DN, url: "https://cdn.jsdelivr.net/gh/666OS/rules@release/mihomo/domain/Emby.mrs"}
-  add_emby: { <<: *Anchor_DN, url: "https://cdn.jsdelivr.net/gh/Chunlion/Clash-Icons@main/Emby.mrs"}
   vowifi: { <<: *Anchor_DN, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/UK-wifi-call.mrs"}
   vowifi_keyword: {type: http, interval: 86400, size-limit: 8388608, proxy: 一键代理, behavior: classical, format: yaml, url: 'https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/UK-wifi-call-keyword-mihomo.yaml'}
   vowifi_ip: { <<: *Anchor_IP, url: "https://raw.githubusercontent.com/Chunlion/Clash_Rule-Set/main/rules/UK-wifi-call-ip.mrs"}

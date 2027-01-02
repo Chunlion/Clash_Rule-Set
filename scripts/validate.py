@@ -665,8 +665,22 @@ def validate_pair(stem: str) -> None:
             raise AssertionError(f"{stem}: dynamic select groups must reject empty members")
 
     group_names = {group["name"] for group in yaml_config["proxy-groups"]}
-    if {"低倍率节点", "高倍率节点"} & group_names:
-        raise AssertionError(f"{stem}: removed rate-aware proxy groups must not be restored")
+    if {"低倍率节点", "高倍率节点", "AI备用"} & group_names:
+        raise AssertionError(f"{stem}: removed proxy groups must not be restored")
+    for required_group in ("YouTube", "Streaming", "Telegram", "Emby", "AI Services"):
+        if required_group not in group_names:
+            raise AssertionError(f"{stem}: missing required service group {required_group!r}")
+    ai_group = next(group for group in yaml_config["proxy-groups"] if group["name"] == "AI Services")
+    if ai_group.get("default-selected") != "家宽节点":
+        raise AssertionError(f"{stem}: AI Services must default to 家宽节点")
+    if "add_emby" in yaml_config["rule-providers"] or any(
+        "Chunlion/Clash-Icons" in str(provider.get("url", ""))
+        for provider in yaml_config["rule-providers"].values()
+    ):
+        raise AssertionError(f"{stem}: private add_emby rule provider must not be present in public templates")
+    for public_emby_provider in ("emby_domain", "emby_ip"):
+        if public_emby_provider not in yaml_config["rule-providers"]:
+            raise AssertionError(f"{stem}: missing public Emby rule provider {public_emby_provider!r}")
     if stem.endswith("_Lite"):
         if "全局均衡" in group_names:
             raise AssertionError(f"{stem}: Lite config must not add load-balance background checks")
@@ -779,11 +793,26 @@ def validate_pair(stem: str) -> None:
     rules = yaml_config["rules"]
     if rules.index("RULE-SET,apple_tvplus_domain,Streaming") >= rules.index("RULE-SET,apple_cn_domain,DIRECT"):
         raise AssertionError(f"{stem}: Apple TV+ must precede Apple CN")
-    domestic = "AND,((RULE-SET,cn_domain),(OR,((RULE-SET,ai_not_cn_domain),(RULE-SET,games_domain),(RULE-SET,disney_domain)))),DIRECT"
+    domestic = "AND,((RULE-SET,cn_domain),(OR,((RULE-SET,ai_not_cn_domain),(RULE-SET,games_domain),(RULE-SET,disney_domain),(RULE-SET,finance_domain)))),DIRECT"
     if rules.index(domestic) >= min(rules.index(rule) for rule in (
-        "RULE-SET,ai_not_cn_domain,AI Services", "RULE-SET,games_domain,Games", "RULE-SET,disney_domain,Streaming"
+        "RULE-SET,ai_not_cn_domain,AI Services",
+        "RULE-SET,games_domain,Games",
+        "RULE-SET,disney_domain,Streaming",
+        "RULE-SET,finance_domain,PayPal",
     )):
         raise AssertionError(f"{stem}: domestic exceptions must precede service rules")
+    for expected_rule in (
+        "RULE-SET,youtube_domain,YouTube",
+        "RULE-SET,twitch_domain,YouTube",
+        "RULE-SET,twitch_ip,YouTube,no-resolve",
+        "RULE-SET,spotify_domain,YouTube",
+        "RULE-SET,netflix_domain,Streaming",
+        "RULE-SET,netflix_ip,Streaming,no-resolve",
+        "RULE-SET,disney_domain,Streaming",
+        "RULE-SET,instagram_domain,Telegram",
+    ):
+        if expected_rule not in rules:
+            raise AssertionError(f"{stem}: missing expected routing rule {expected_rule!r}")
     if rules.index("RULE-SET,ai_custom_regex,AI Services") >= rules.index("RULE-SET,google_domain,Google"):
         raise AssertionError(f"{stem}: Vertex AI must precede Google")
     if rules.index("RULE-SET,add_direct_domain,DIRECT") >= rules.index("RULE-SET,google_domain,Google"):
